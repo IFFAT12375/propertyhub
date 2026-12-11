@@ -205,6 +205,7 @@ The Vite preview command is only a local preview of the built frontend; use the 
 npm --prefix server test
 npm --prefix server audit --omit=dev
 npm --prefix client run lint
+npm --prefix client test
 npm --prefix client run build
 ```
 

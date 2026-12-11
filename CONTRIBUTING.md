@@ -20,6 +20,7 @@ Start MongoDB and run `npm --prefix server run dev` plus `npm --prefix client ru
    ```sh
    npm --prefix server test
    npm --prefix client run lint
+   npm --prefix client test
    npm --prefix client run build
    ```
 

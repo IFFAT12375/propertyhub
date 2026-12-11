@@ -22,7 +22,7 @@ Environment variable names and local defaults are listed in `.env.example`. `COR
 - `GET /api/v1/health/ready`: database readiness.
 - Uploaded property images are served from `/uploads`.
 
-Public registration creates ordinary users only. The `npm run create-admin` bootstrap script is restricted to development mode and should be used only with an isolated local database. No production administrator provisioning workflow is provided.
+Public registration creates regular user accounts. Applicants may choose Seller during registration to submit an application; administrator approval is required before the account receives seller privileges. The `npm run create-admin` bootstrap script is restricted to development mode and should be used only with an isolated local database. No production administrator provisioning workflow is provided.
 
 See [the testing plan](../docs/TESTING_PLAN.md) for account setup, API checks, and upload steps.
 See the [deployment guide](../docs/DEPLOYMENT.md) for Vercel configuration and production storage requirements.

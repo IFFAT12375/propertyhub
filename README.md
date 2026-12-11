@@ -27,7 +27,7 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 - Filter listings by area, category, type, purpose, price, and pagination.
 - Register and log in with a short-lived access token and HttpOnly refresh-token cookie.
 - Save and remove favorite properties for authenticated accounts.
-- Apply for owner or agent seller access and track application decisions.
+- Choose a user or seller signup path; seller applications are reviewed before listing tools are granted.
 - Create, edit, archive, and update the availability of seller-owned listings.
 - Upload 1-10 JPG, PNG, or WebP property images, with file signature and size validation.
 - Moderate seller applications and property listings through administrator-only workflows.
@@ -55,7 +55,7 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 - **FR-2:** Users can register, log in, refresh an authenticated session, log out, and update a profile.
 - **FR-3:** Registered users can save and remove favorite properties.
 - **FR-4:** Guests and registered users can submit inquiries; guest inquiries require verification.
-- **FR-5:** Users can apply for seller access and track application status.
+- **FR-5:** Applicants can choose Seller during registration and track administrator review.
 - **FR-6:** Approved sellers can create, edit, archive, or update the availability of their listings.
 - **FR-7:** Sellers can control whether their account phone number appears publicly.
 - **FR-8:** Administrators can approve or reject seller applications and property listings.
@@ -219,14 +219,14 @@ Docker instructions are `(not applicable)`: no Dockerfile or docker-compose conf
 
 1. Open the [live frontend](https://propertyhub-blush.vercel.app/) or `http://localhost:5173`.
 2. Browse `/properties`, filter the available listings, and open a property detail page.
-3. Register an ordinary account, then submit seller access from `/seller/apply`.
+3. Register as a user to browse and save properties, or select seller during registration to submit an owner or agent application for review.
 4. Configure a local administrator using the development-only bootstrap command:
 
    ```sh
    npm --prefix server run create-admin
    ```
 
-5. Sign in as the administrator and approve the seller application and property listings.
+5. Sign in as the administrator and approve the seller application before the applicant can access listing tools.
 6. Sign in as the approved seller, create a listing, and manage availability or inquiries.
 
 Check the API:

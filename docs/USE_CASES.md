@@ -23,27 +23,28 @@
 
 **Postcondition:** A registered user account exists.
 
-## UC-02 — Apply for Seller Access
+## UC-02 — Register as a Seller
 
-**Primary actor:** Registered User
+**Primary actor:** Guest
 
-**Preconditions:** User is authenticated and has no approved seller profile.
+**Preconditions:** The visitor does not already have a PropertyHub account.
 
 **Main flow:**
-1. User opens the seller application page.
-2. User enters the required seller information.
-3. User submits the application.
-4. System creates an application with pending status.
+1. Visitor chooses the Seller account type on registration.
+2. Visitor enters account details and owner or agent application information.
+3. System validates the account and application details.
+4. System creates a regular user account and a pending seller application.
 5. Administrator reviews the application.
 6. Administrator approves or rejects it.
-7. System updates the application status.
-8. User can view the decision.
+7. System grants the seller role only after approval.
+8. Applicant can log in and view the application status.
 
 **Alternative flows:**
 - Missing required information: system displays validation errors.
-- Rejected application: user can view the rejection reason and resubmit, subject to the final business rule.
+- Rejected application: the applicant can view the rejection reason; applications cannot be resubmitted from an existing account.
+- Registration as a normal user: the account can browse and use ordinary user features but cannot submit a seller application later.
 
-**Postcondition:** Seller application has a recorded status.
+**Postcondition:** A seller account application has a recorded status; only approved applicants receive seller tools.
 
 ## UC-03 — Browse and Search Properties
 

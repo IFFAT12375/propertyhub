@@ -15,7 +15,7 @@ PropertyHub is a web-based real estate marketplace designed to connect people lo
 
 The platform will initially focus on residential and commercial properties located in Lahore, Pakistan. Visitors will be able to discover properties, search using filters, view property details, and contact sellers through phone numbers or inquiry forms.
 
-Registered users can save favorite properties. Users who want to publish listings must apply for seller access and receive administrator approval. Each property listing must also be approved by an administrator before becoming publicly visible.
+Registered users can save favorite properties. Applicants choose the User or Seller account type during registration. Seller applicants receive listing access only after administrator approval. Each property listing must also be approved by an administrator before becoming publicly visible.
 
 PropertyHub aims to provide a structured, accessible, and trustworthy experience for property discovery and listing management.
 
@@ -96,10 +96,10 @@ A seller may be an individual property owner or a real estate agent. Both use th
 
 ### 6.2 Seller Management
 
-- FR-06: Registered users shall be able to submit seller applications.
+- FR-06: Applicants shall be able to choose seller signup and submit seller details during account registration.
 - FR-07: Administrators shall be able to view pending applications.
-- FR-08: Administrators shall be able to approve or reject seller applications.
-- FR-09: Applicants shall be able to view their application status and rejection reason.
+- FR-08: Administrators shall be able to approve or reject seller applications before seller listing tools are granted.
+- FR-09: Seller applicants shall be able to view their application status and rejection reason; applications cannot be resubmitted from an existing user account.
 - FR-10: Administrators shall be able to suspend approved sellers.
 - FR-11: Only approved and active sellers shall be able to publish property listings.
 
@@ -156,7 +156,7 @@ A seller may be an individual property owner or a real estate agent. Both use th
 - BR-01: The MVP supports properties located in Lahore only.
 - BR-02: Visitors can browse publicly available listings without registering.
 - BR-03: Only registered users can save favorites.
-- BR-04: Users must receive seller approval before publishing properties.
+- BR-04: Seller access is requested during account registration and must be approved before publishing properties.
 - BR-05: Only administrators can approve, reject, or suspend seller profiles.
 - BR-06: Only approved sellers can create property listings.
 - BR-07: Every new listing requires administrator approval.
@@ -232,7 +232,7 @@ The following are proposed MVP defaults, to be confirmed during detailed design:
 The MVP will be considered functionally successful when:
 
 - A visitor can browse and search available Lahore listings.
-- A registered user can apply for seller access.
+- A visitor can choose Seller during registration and submit an application for administrator review.
 - An administrator can approve a seller.
 - An approved seller can submit a property.
 - An administrator can approve the listing.

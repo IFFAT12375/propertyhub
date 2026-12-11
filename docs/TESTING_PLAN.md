@@ -62,8 +62,8 @@ The existing automated server tests use mocked or temporary data; there is no se
 
 Use distinct local accounts for each role:
 
-1. **Ordinary user:** register through the client. Public registration only creates the ordinary `user` role.
-2. **Pending seller:** register another ordinary user, sign in, and submit an owner or agent application from `/seller/apply`. It should appear as pending in that account's application history.
+1. **Ordinary user:** register with the User account type. The account receives the ordinary `user` role.
+2. **Pending seller:** register with the Seller account type and submit the owner or agent details during registration. Sign in and open `/seller/application` to confirm the application is pending.
 3. **Admin:** create one administrator only in the isolated local database. Set `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and `ADMIN_PASSWORD` in a secure local process environment, confirm `MONGO_URI` points to the local test database, then run:
 
    ```sh
@@ -72,9 +72,9 @@ Use distinct local accounts for each role:
 
    Do not put credentials in command arguments, documentation, or committed files. The script refuses test and production modes and checks that the email is unused. There is no public admin-registration route.
 
-4. **Approved seller:** register a separate ordinary account, submit an application, then sign in as the local admin and approve that application from `/admin/seller-applications`. The account becomes a seller only through that review workflow.
+4. **Approved seller:** register with the Seller account type, then sign in as the local admin and approve the application from `/admin/seller-applications`. The account becomes a seller only through that review workflow.
 
-The admin bootstrap is optional for basic guest and ordinary-user checks, but required to exercise seller approval, property moderation, and admin workflows. It is blocked in test and production modes. No test accounts are supplied by the repository.
+The admin bootstrap is optional for basic guest and ordinary-user checks, but required to exercise seller approval, property moderation, and admin workflows. It is blocked in test and production modes. Seller applications are submitted at signup and cannot be submitted later from an existing user account. No test accounts are supplied by the repository.
 
 ## API health verification
 
@@ -96,7 +96,7 @@ The first two report process health. The readiness endpoint returns HTTP 200 whe
 - [ ] Save and remove a favorite; check the favorites page.
 - [ ] Submit a guest inquiry. With console email enabled, confirm the frontend says email was not sent, inspect the server log for the verification URL, and open it in the browser.
 - [ ] Submit an inquiry while signed in; check `/inquiries` for the user's inquiry history.
-- [ ] Submit a seller application; verify it is pending before admin review.
+- [ ] Register with the Seller account type; verify the application is pending before admin review.
 - [ ] As admin, review seller applications and approve one seller. Reject another with a reason.
 - [ ] As the approved seller, create a property listing with images. Confirm the new listing is pending moderation.
 - [ ] As admin, approve or reject a property listing; confirm only approved, available listings are public.

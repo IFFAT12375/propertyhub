@@ -125,18 +125,52 @@ export default function Home() {
         )}
       </section>
 
-      <section className="home-seller">
-        <div className="page-container home-seller__inner">
-          <div>
-            <span className="eyebrow">For property owners and agents</span>
-            <h2>Have a place to share?</h2>
-            <p>Apply for seller access and manage your listings in one place.</p>
+      {(!user ||
+        (user.role === 'user' && user.signupType === 'seller') ||
+        (user.role === 'seller' && user.accountStatus === 'active')) && (
+        <section className="home-seller">
+          <div className="page-container home-seller__inner">
+            <div>
+              <span className="eyebrow">
+                {user?.role === 'seller'
+                  ? 'Seller workspace'
+                  : user
+                    ? 'Seller application'
+                    : 'For property owners and agents'}
+              </span>
+              <h2>
+                {user?.role === 'seller'
+                  ? 'Manage your properties.'
+                  : user
+                    ? 'Check your seller application.'
+                    : 'Have a place to share?'}
+              </h2>
+              <p>
+                {user?.role === 'seller'
+                  ? 'Manage listings and follow up on verified inquiries.'
+                  : user
+                    ? 'Seller tools become available after administrator approval.'
+                    : 'Create a seller account to apply for listing access.'}
+              </p>
+            </div>
+            <Button
+              as="link"
+              to={user?.role === 'seller'
+                ? '/seller'
+                : user
+                  ? '/seller/application'
+                  : '/register'}
+              variant="light"
+            >
+              {user?.role === 'seller'
+                ? 'Open seller workspace'
+                : user
+                  ? 'View application'
+                  : 'Create seller account'} <ArrowRight size={16} />
+            </Button>
           </div>
-          <Button as="link" to="/seller/apply" variant="light">
-            Learn about listing <ArrowRight size={16} />
-          </Button>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   )
 }

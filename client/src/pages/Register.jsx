@@ -14,6 +14,10 @@ export default function Register() {
     phone: '',
     password: '',
     confirmPassword: '',
+    signupType: 'user',
+    sellerType: 'owner',
+    agencyName: '',
+    sellerMessage: '',
   })
   const [error, setError] = useState('')
   const [register, { isLoading }] = useRegisterMutation()
@@ -37,13 +41,32 @@ export default function Register() {
     }
 
     try {
-      await register({
+      const registration = await register({
         name: values.name,
         email: values.email,
         phone: values.phone,
         password: values.password,
+        signupType: values.signupType,
+        ...(values.signupType === 'seller'
+          ? {
+              sellerApplication: {
+                sellerType: values.sellerType,
+                ...(values.sellerType === 'agent'
+                  ? { agencyName: values.agencyName.trim() }
+                  : {}),
+                phone: values.phone,
+                message: values.sellerMessage.trim(),
+              },
+            }
+          : {}),
       }).unwrap()
-      navigate('/login', { replace: true, state: { registered: true } })
+      navigate('/login', {
+        replace: true,
+        state: {
+          registered: true,
+          sellerApplicationSubmitted: Boolean(registration.sellerApplication),
+        },
+      })
     } catch (requestError) {
       setError(apiErrorMessage(requestError))
     }
@@ -57,10 +80,59 @@ export default function Register() {
           align="center"
           eyebrow="Get started"
           title="Create your account"
-          description="Save homes you love and stay in control of your search."
+          description="Choose how you want to use PropertyHub."
         />
         {error && <div className="form-alert" role="alert">{error}</div>}
         <form className="auth-form" onSubmit={handleSubmit}>
+          <FormField
+            as="select"
+            label="Account type"
+            name="signupType"
+            value={values.signupType}
+            onChange={handleChange}
+            options={[
+              { value: 'user', label: 'User — browse and save properties' },
+              { value: 'seller', label: 'Seller — apply to list properties' },
+            ]}
+            required
+          />
+          {values.signupType === 'seller' && (
+            <>
+              <p className="account-panel__note">
+                Seller access requires administrator approval. You can browse while your application is reviewed.
+              </p>
+              <FormField
+                as="select"
+                label="I am a"
+                name="sellerType"
+                value={values.sellerType}
+                onChange={handleChange}
+                options={[
+                  { value: 'owner', label: 'Property owner' },
+                  { value: 'agent', label: 'Real estate agent' },
+                ]}
+                required
+              />
+              {values.sellerType === 'agent' && (
+                <FormField
+                  label="Agency name"
+                  name="agencyName"
+                  value={values.agencyName}
+                  onChange={handleChange}
+                  required
+                />
+              )}
+              <FormField
+                as="textarea"
+                label="Tell us about your property or agency"
+                name="sellerMessage"
+                value={values.sellerMessage}
+                onChange={handleChange}
+                minLength={1}
+                required
+              />
+            </>
+          )}
           <FormField
             label="Full name"
             name="name"

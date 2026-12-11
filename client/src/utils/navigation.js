@@ -3,16 +3,10 @@ const publicLinks = [
   { to: '/properties?purpose=rent', label: 'Rent' },
 ]
 
-const sellerApplicationLink = {
-  to: '/seller/apply',
-  label: 'List your property',
-}
-
 const roleLinks = {
   user: [
     { to: '/favorites', label: 'Favorites' },
     { to: '/inquiries', label: 'My inquiries' },
-    sellerApplicationLink,
   ],
   seller: [
     { to: '/seller/properties', label: 'My listings' },
@@ -27,11 +21,19 @@ const roleLinks = {
 
 export function getNavigationLinks(user) {
   if (!user) {
-    return [...publicLinks, sellerApplicationLink]
+    return publicLinks
   }
 
   if (user.role === 'seller' && user.accountStatus !== 'active') {
     return publicLinks
+  }
+
+  if (user.role === 'user' && user.signupType === 'seller') {
+    return [
+      ...publicLinks,
+      ...roleLinks.user,
+      { to: '/seller/application', label: 'Seller application' },
+    ]
   }
 
   return [...publicLinks, ...(roleLinks[user.role] ?? [])]

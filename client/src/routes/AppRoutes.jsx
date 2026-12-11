@@ -54,7 +54,7 @@ export default function AppRoutes() {
         element={<ProtectedRoute><MyInquiries /></ProtectedRoute>}
       />
       <Route
-        path="/seller/apply"
+        path="/seller/application"
         element={
           <ProtectedRoute allowedRoles={['user', 'seller']}>
             <SellerApplication />
@@ -62,7 +62,7 @@ export default function AppRoutes() {
         }
       />
       <Route
-        path="/seller/application"
+        path="/seller/apply"
         element={
           <ProtectedRoute allowedRoles={['user', 'seller']}>
             <SellerApplication />

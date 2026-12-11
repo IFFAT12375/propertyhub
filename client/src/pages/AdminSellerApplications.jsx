@@ -91,7 +91,7 @@ export default function AdminSellerApplications() {
                 label="Rejection reason (required to reject)"
                 value={reasons[application.id] || ''}
                 onChange={(event) => setReasons((current) => ({ ...current, [application.id]: event.target.value }))}
-                placeholder="Explain what the applicant should address before reapplying."
+                placeholder="Explain why this application was not approved."
               />
               <div className="admin-review-card__actions">
                 <Button disabled={isReviewing} onClick={() => void decide(application, 'approved')}>

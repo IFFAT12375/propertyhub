@@ -11,15 +11,7 @@ export const applicationsApi = baseApi.injectEndpoints({
       }),
       providesTags: ['Applications'],
     }),
-    submitSellerApplication: builder.mutation({
-      query: (body) => ({ url: 'seller-applications', method: 'POST', body }),
-      transformResponse: (response) => normalizeApplication(response.data.application),
-      invalidatesTags: ['Applications'],
-    }),
   }),
 })
 
-export const {
-  useGetMyApplicationsQuery,
-  useSubmitSellerApplicationMutation,
-} = applicationsApi
+export const { useGetMyApplicationsQuery } = applicationsApi

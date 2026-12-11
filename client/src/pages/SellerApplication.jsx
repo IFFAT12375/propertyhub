@@ -1,46 +1,20 @@
-import { useState } from 'react'
-import { ArrowRight, BadgeCheck, Clock3, FileText } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { BadgeCheck, Clock3 } from 'lucide-react'
 import { useSelector } from 'react-redux'
 import Badge from '../components/common/Badge.jsx'
 import Button from '../components/common/Button.jsx'
 import EmptyState from '../components/common/EmptyState.jsx'
-import FormField from '../components/common/FormField.jsx'
-import SectionHeading from '../components/common/SectionHeading.jsx'
-import {
-  useGetMyApplicationsQuery,
-  useSubmitSellerApplicationMutation,
-} from '../services/api/applicationsApi.js'
+import { useGetMyApplicationsQuery } from '../services/api/applicationsApi.js'
 import { apiErrorMessage } from '../utils/apiErrors.js'
 
 export default function SellerApplication() {
   const user = useSelector((state) => state.auth.user)
-  const { data, isLoading, error, refetch } = useGetMyApplicationsQuery({ page: 1, limit: 50 })
-  const [submitApplication, { isLoading: isSubmitting }] = useSubmitSellerApplicationMutation()
+  const isSellerApplicant = user.role === 'user' && user.signupType === 'seller'
+  const { data, isLoading, error, refetch } = useGetMyApplicationsQuery(
+    { page: 1, limit: 50 },
+    { skip: user.role !== 'user' },
+  )
   const applications = data?.applications || []
   const application = applications[0]
-  const [values, setValues] = useState({
-    sellerType: 'owner',
-    agencyName: '',
-    phone: user.phone || '',
-    message: '',
-  })
-  const [requestError, setRequestError] = useState('')
-
-  async function handleSubmit(event) {
-    event.preventDefault()
-    setRequestError('')
-    try {
-      await submitApplication({
-        sellerType: values.sellerType,
-        ...(values.sellerType === 'agent' ? { agencyName: values.agencyName.trim() } : {}),
-        phone: values.phone.trim(),
-        message: values.message.trim(),
-      }).unwrap()
-    } catch (submitError) {
-      setRequestError(apiErrorMessage(submitError))
-    }
-  }
 
   if (user.role === 'seller' && user.accountStatus === 'suspended') {
     return (
@@ -69,13 +43,13 @@ export default function SellerApplication() {
   }
 
   if (isLoading) {
-    return <div className="account-page page-container" role="status">Loading your application history…</div>
+    return <div className="account-page page-container" role="status">Loading your application status…</div>
   }
   if (error) {
     return (
       <div className="account-page page-container">
         <EmptyState
-          title="Application history could not be loaded"
+          title="Seller application status could not be loaded"
           description={apiErrorMessage(error)}
           action={<Button variant="outline" onClick={refetch}>Try again</Button>}
         />
@@ -83,7 +57,32 @@ export default function SellerApplication() {
     )
   }
 
-  if (application?.status === 'pending') {
+  if (!application && !isSellerApplicant) {
+    return (
+      <div className="account-page page-container">
+        <div className="application-status application-status--pending">
+          <span className="eyebrow">Seller access</span>
+          <h1>Choose Seller when creating your account</h1>
+          <p>Seller applications are submitted during registration and require administrator approval.</p>
+          <Button as="link" to="/properties">Browse properties</Button>
+        </div>
+      </div>
+    )
+  }
+
+  if (!application) {
+    return (
+      <div className="account-page page-container">
+        <EmptyState
+          title="No seller application was found"
+          description="Seller applications are created during seller account registration."
+          action={<Button as="link" to="/properties">Browse properties</Button>}
+        />
+      </div>
+    )
+  }
+
+  if (application.status === 'pending') {
     return (
       <div className="account-page page-container">
         <div className="application-status application-status--pending">
@@ -100,66 +99,24 @@ export default function SellerApplication() {
 
   return (
     <div className="account-page page-container">
-      <SectionHeading
-        eyebrow="Seller access"
-        title={application?.status === 'rejected' ? 'Resubmit your application' : 'Apply to list with PropertyHub'}
-        description="Seller access requires administrator approval before you can publish listings."
-      />
-      {application?.status === 'rejected' && (
-        <div className="application-rejection" role="status">
-          <Badge status="rejected" />
-          <p>{application.rejectionReason || 'Please review your details and resubmit.'}</p>
-        </div>
-      )}
-      {requestError && <div className="form-alert" role="alert">{requestError}</div>}
-      <div className="application-form-card">
-        <form className="seller-application-form" onSubmit={handleSubmit}>
-          <FormField
-            as="select"
-            label="I am a"
-            name="sellerType"
-            value={values.sellerType}
-            onChange={(event) => setValues((current) => ({ ...current, sellerType: event.target.value }))}
-            options={[
-              { value: 'owner', label: 'Property owner' },
-              { value: 'agent', label: 'Real estate agent' },
-            ]}
-            required
-          />
-          {values.sellerType === 'agent' && (
-            <FormField
-              label="Agency name"
-              name="agencyName"
-              value={values.agencyName}
-              onChange={(event) => setValues((current) => ({ ...current, agencyName: event.target.value }))}
-              required
-            />
-          )}
-          <FormField
-            label="Contact phone"
-            name="phone"
-            type="tel"
-            autoComplete="tel"
-            value={values.phone}
-            onChange={(event) => setValues((current) => ({ ...current, phone: event.target.value }))}
-            required
-          />
-          <FormField
-            as="textarea"
-            label="Tell us about your property or agency"
-            name="message"
-            value={values.message}
-            onChange={(event) => setValues((current) => ({ ...current, message: event.target.value }))}
-            minLength={1}
-            required
-          />
-          <Button type="submit" disabled={isSubmitting}>
-            <FileText size={17} /> {isSubmitting ? 'Submitting…' : 'Submit application'} <ArrowRight size={16} />
-          </Button>
-        </form>
+      <div className={`application-status application-status--${application.status}`}>
+        <Badge status={application.status} />
+        <h1>
+          {application.status === 'approved'
+            ? 'Seller access approved'
+            : 'Seller application not approved'}
+        </h1>
+        {application.status === 'approved' ? (
+          <>
+            <p>Your seller access is approved. Log in again to open your seller workspace.</p>
+            <Button as="link" to="/login">Log in</Button>
+          </>
+        ) : (
+          <p>Seller applications are submitted during registration and cannot be resubmitted.</p>
+        )}
+        {application.rejectionReason && <p>{application.rejectionReason}</p>}
       </div>
-      {applications.length > 0 && <ApplicationHistory applications={applications} />}
-      <Link to="/profile" className="account-page__back-link">Back to profile</Link>
+      {applications.length > 1 && <ApplicationHistory applications={applications.slice(1)} />}
     </div>
   )
 }

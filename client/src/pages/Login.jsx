@@ -60,9 +60,14 @@ export default function Login() {
           title="Log in to PropertyHub"
           description="Sign in to manage your saved places and property activity."
         />
-        {registered && (
+        {registered && !location.state?.sellerApplicationSubmitted && (
           <div className="success-message" role="status">
             Your account was created. Log in to continue.
+          </div>
+        )}
+        {registered && location.state?.sellerApplicationSubmitted && (
+          <div className="success-message" role="status">
+            Your account and seller application were submitted. Log in to check the review status; seller tools are available after approval.
           </div>
         )}
         {!initialized && (

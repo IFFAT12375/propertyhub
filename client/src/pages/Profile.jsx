@@ -82,20 +82,25 @@ export default function Profile() {
 
         <section className="account-panel account-shortcuts">
           <h2>Your PropertyHub</h2>
-          <Link to="/favorites">
-            <Heart size={18} /> Saved properties <ArrowRight size={16} />
-          </Link>
-          <Link to="/inquiries">
-            <MessageSquare size={18} /> My inquiries <ArrowRight size={16} />
-          </Link>
-          {user.role === 'seller' && user.accountStatus === 'active' ? (
+          {user.role === 'user' && (
+            <>
+              <Link to="/favorites">
+                <Heart size={18} /> Saved properties <ArrowRight size={16} />
+              </Link>
+              <Link to="/inquiries">
+                <MessageSquare size={18} /> My inquiries <ArrowRight size={16} />
+              </Link>
+            </>
+          )}
+          {user.role === 'seller' && user.accountStatus === 'active' && (
             <Link to="/seller">
               <UserRound size={18} /> Seller workspace <ArrowRight size={16} />
             </Link>
-          ) : (
-            <Link to="/seller/apply">
+          )}
+          {user.role === 'user' && user.signupType === 'seller' && (
+            <Link to="/seller/application">
               <UserRound size={18} />
-              {user.role === 'seller' ? 'Seller access status' : 'Apply for seller access'}
+              Seller application status
               <ArrowRight size={16} />
             </Link>
           )}

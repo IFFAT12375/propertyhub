@@ -5,16 +5,12 @@ import { Menu, X } from 'lucide-react'
 import Button from '../common/Button.jsx'
 import { useLogoutMutation } from '../../services/api/authApi.js'
 import { apiErrorMessage } from '../../utils/apiErrors.js'
-
-const primaryLinks = [
-  { to: '/properties?purpose=sale', label: 'Buy' },
-  { to: '/properties?purpose=rent', label: 'Rent' },
-  { to: '/seller/apply', label: 'List your property' },
-]
+import { getNavigationLinks } from '../../utils/navigation.js'
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
   const user = useSelector((state) => state.auth.user)
+  const navigationLinks = getNavigationLinks(user)
   const [logout, { isLoading: isLoggingOut }] = useLogoutMutation()
   const [logoutError, setLogoutError] = useState('')
 
@@ -44,7 +40,7 @@ export default function Navbar() {
           id="primary-navigation"
         >
           <div className="navbar__links">
-            {primaryLinks.map((link) => (
+            {navigationLinks.map((link) => (
               <Link
                 key={link.to}
                 to={link.to}

@@ -23,8 +23,8 @@ function clearRefreshCookie(res) {
 }
 
 export async function register(req, res) {
-  const user = await authService.register(req.validated.body)
-  res.status(201).json({ success: true, data: { user } })
+  const result = await authService.register(req.validated.body)
+  res.status(201).json({ success: true, data: result })
 }
 
 export async function login(req, res) {

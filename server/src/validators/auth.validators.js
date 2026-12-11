@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { createSellerApplicationBodySchema } from './sellerApplication.validators.js'
 
 const emailSchema = z.string().trim().email().max(254).transform((email) => email.toLowerCase())
 const phoneSchema = z.string().trim().min(7).max(32)
@@ -15,7 +16,24 @@ export const registerBodySchema = z.object({
   email: emailSchema,
   phone: phoneSchema,
   password: passwordSchema,
-}).strict()
+  signupType: z.enum(['user', 'seller']).default('user'),
+  sellerApplication: createSellerApplicationBodySchema.optional(),
+}).strict().superRefine((registration, context) => {
+  if (registration.signupType === 'seller' && !registration.sellerApplication) {
+    context.addIssue({
+      code: 'custom',
+      path: ['sellerApplication'],
+      message: 'Seller details are required when registering as a seller.',
+    })
+  }
+  if (registration.signupType === 'user' && registration.sellerApplication) {
+    context.addIssue({
+      code: 'custom',
+      path: ['sellerApplication'],
+      message: 'Seller details can only be provided when registering as a seller.',
+    })
+  }
+})
 
 export const loginBodySchema = z.object({
   email: emailSchema,

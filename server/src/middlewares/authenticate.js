@@ -30,7 +30,7 @@ export default async function authenticate(req, _res, next) {
   }
 
   const [user, session] = await Promise.all([
-    User.findById(payload.sub).select('name email phone role accountStatus createdAt updatedAt'),
+    User.findById(payload.sub).select('name email phone role signupType accountStatus createdAt updatedAt'),
     AuthSession.findOne({
       _id: payload.sid,
       user: payload.sub,

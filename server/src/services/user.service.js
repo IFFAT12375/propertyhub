@@ -7,6 +7,7 @@ export function serializeUser(user) {
     email: user.email,
     phone: user.phone,
     role: user.role,
+    signupType: user.signupType,
     accountStatus: user.accountStatus,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,

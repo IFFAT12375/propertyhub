@@ -1,14 +1,16 @@
 import AuthSession from '../models/AuthSession.js'
+import SellerApplication from '../models/SellerApplication.js'
 import User from '../models/User.js'
 import { env } from '../config/env.js'
 import AppError from '../utils/AppError.js'
+import { logger } from '../config/logger.js'
 import {
   createAccessToken,
   createOpaqueToken,
   hashToken,
 } from '../utils/tokens.js'
 
-const publicUserFields = 'name email phone role accountStatus createdAt updatedAt'
+const publicUserFields = 'name email phone role signupType accountStatus createdAt updatedAt'
 
 function serializeUser(user) {
   return {
@@ -17,6 +19,7 @@ function serializeUser(user) {
     email: user.email,
     phone: user.phone,
     role: user.role,
+    signupType: user.signupType,
     accountStatus: user.accountStatus,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
@@ -42,11 +45,58 @@ async function issueSession(user) {
   }
 }
 
-export async function register({ name, email, phone, password }) {
+export async function register({
+  name,
+  email,
+  phone,
+  password,
+  signupType = 'user',
+  sellerApplication,
+}) {
   const passwordHash = await User.hashPassword(password)
   try {
-    const user = await User.create({ name, email, phone, passwordHash })
-    return serializeUser(user)
+    const user = await User.create({
+      name,
+      email,
+      phone,
+      passwordHash,
+      signupType,
+    })
+
+    let application = null
+    if (signupType === 'seller') {
+      try {
+        application = await SellerApplication.create({
+          ...sellerApplication,
+          applicant: user._id,
+        })
+      } catch (error) {
+        try {
+          const rollback = await User.deleteOne({ _id: user._id })
+          if (rollback.deletedCount !== 1) {
+            logger.error({
+              message: 'Could not roll back account after seller application registration failed',
+              userId: user.id,
+            })
+          }
+        } catch (rollbackError) {
+          logger.error({
+            message: 'Could not roll back account after seller application registration failed',
+            userId: user.id,
+            errorName: rollbackError.name,
+            errorCode: rollbackError.code,
+          })
+        }
+        throw error
+      }
+    }
+
+    return {
+      user: serializeUser(user),
+      sellerApplication: application
+        ? { id: application.id, status: application.status, createdAt: application.createdAt }
+        : null,
+    }
   } catch (error) {
     if (error.code === 11000 && error.keyPattern?.email) {
       throw new AppError(409, 'EMAIL_ALREADY_REGISTERED', 'An account with this email already exists.')

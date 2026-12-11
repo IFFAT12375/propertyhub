@@ -34,6 +34,12 @@ const userSchema = new mongoose.Schema(
       default: 'user',
       required: true,
     },
+    signupType: {
+      type: String,
+      enum: ['user', 'seller'],
+      default: 'user',
+      required: true,
+    },
     accountStatus: {
       type: String,
       enum: ['active', 'suspended'],

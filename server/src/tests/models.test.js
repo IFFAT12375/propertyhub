@@ -52,8 +52,19 @@ describe('Mongoose domain models', () => {
     })
 
     assert.equal(user.role, 'user')
+    assert.equal(user.signupType, 'user')
     assert.equal(user.accountStatus, 'active')
     assert.equal(user.passwordHash, 'hash')
+
+    const sellerApplicant = new User({
+      name: 'Sana Seller',
+      email: 'seller@example.com',
+      passwordHash: 'hash',
+      phone: '+92 300 0000000',
+      signupType: 'seller',
+    })
+    assert.equal(sellerApplicant.signupType, 'seller')
+    assert.equal(sellerApplicant.role, 'user')
   })
 
   it('retains a partial unique index for one pending application per applicant', () => {

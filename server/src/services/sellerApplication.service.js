@@ -11,29 +11,6 @@ function pagination(page, limit, totalItems) {
   }
 }
 
-export async function createApplication(user, fields) {
-  if (user.role !== 'user' || user.accountStatus !== 'active') {
-    throw new AppError(409, 'SELLER_APPLICATION_UNAVAILABLE', 'This account cannot submit a seller application.')
-  }
-
-  const pendingApplication = await SellerApplication.exists({
-    applicant: user._id,
-    status: 'pending',
-  })
-  if (pendingApplication) {
-    throw new AppError(409, 'PENDING_APPLICATION_EXISTS', 'You already have a pending seller application.')
-  }
-
-  try {
-    return await SellerApplication.create({ ...fields, applicant: user._id })
-  } catch (error) {
-    if (error.code === 11000) {
-      throw new AppError(409, 'PENDING_APPLICATION_EXISTS', 'You already have a pending seller application.')
-    }
-    throw error
-  }
-}
-
 export async function listMyApplications(userId, { page, limit, status }) {
   const filter = { applicant: userId }
   if (status) filter.status = status

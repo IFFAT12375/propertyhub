@@ -76,6 +76,32 @@
   gap: var(--space-2);
 }
 
+.navbar__account {
+  display: grid;
+  gap: 0.1rem;
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.55rem;
+  color: var(--color-text);
+  text-align: right;
+}
+
+.navbar__account:hover {
+  background: rgb(37 42 41 / 5%);
+  color: var(--color-primary);
+}
+
+.navbar__account-name {
+  font-size: 0.9rem;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.navbar__account-type {
+  color: var(--color-text-muted);
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
 .navbar__toggle {
   display: none;
   width: 2.75rem;
@@ -223,6 +249,10 @@
 
   .navbar__actions .button {
     width: 100%;
+  }
+
+  .navbar__account {
+    text-align: left;
   }
 }
 

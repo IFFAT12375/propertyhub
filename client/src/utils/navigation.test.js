@@ -1,8 +1,15 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
-import { getNavigationLinks } from './navigation.js'
+import { getAccountTypeLabel, getNavigationLinks } from './navigation.js'
 
 describe('role-based navigation', () => {
+  it('identifies buyer, pending seller, approved seller, and admin accounts', () => {
+    assert.equal(getAccountTypeLabel({ role: 'user', signupType: 'user' }), 'Buyer account')
+    assert.equal(getAccountTypeLabel({ role: 'user', signupType: 'seller' }), 'Seller account')
+    assert.equal(getAccountTypeLabel({ role: 'seller' }), 'Seller account')
+    assert.equal(getAccountTypeLabel({ role: 'admin' }), 'Admin account')
+  })
+
   it('shows only public browsing links to guests', () => {
     assert.deepEqual(
       getNavigationLinks(null).map(({ label }) => label),

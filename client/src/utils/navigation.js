@@ -38,3 +38,9 @@ export function getNavigationLinks(user) {
 
   return [...publicLinks, ...(roleLinks[user.role] ?? [])]
 }
+
+export function getAccountTypeLabel(user) {
+  if (user.role === 'admin') return 'Admin account'
+  if (user.role === 'seller' || user.signupType === 'seller') return 'Seller account'
+  return 'Buyer account'
+}

@@ -5,7 +5,7 @@ import { Menu, X } from 'lucide-react'
 import Button from '../common/Button.jsx'
 import { useLogoutMutation } from '../../services/api/authApi.js'
 import { apiErrorMessage } from '../../utils/apiErrors.js'
-import { getNavigationLinks } from '../../utils/navigation.js'
+import { getAccountTypeLabel, getNavigationLinks } from '../../utils/navigation.js'
 
 export default function Navbar() {
   const [menuOpen, setMenuOpen] = useState(false)
@@ -54,18 +54,18 @@ export default function Navbar() {
           <div className="navbar__actions">
             {user ? (
               <>
-                <Button
-                  as="link"
+                <Link
+                  className="navbar__account"
                   to={user.role === 'admin'
                     ? '/admin'
                     : user.role === 'seller' && user.accountStatus === 'active'
                       ? '/seller'
                       : '/profile'}
-                  variant="text"
                   onClick={closeMenu}
                 >
-                  {user.name.split(' ')[0]}
-                </Button>
+                  <span className="navbar__account-name">{user.name.split(' ')[0]}</span>
+                  <span className="navbar__account-type">{getAccountTypeLabel(user)}</span>
+                </Link>
                 <Button
                   variant="outline"
                   size="small"

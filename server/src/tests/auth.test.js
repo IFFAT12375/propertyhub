@@ -17,6 +17,7 @@ import authorize from '../middlewares/authorize.js'
 import { logger } from '../config/logger.js'
 
 function mockEmailVerificationStorage(t) {
+  t.mock.method(User, 'exists', async () => null)
   t.mock.method(EmailVerificationToken, 'deleteMany', async () => ({ deletedCount: 0 }))
   t.mock.method(EmailVerificationToken, 'create', async (fields) => fields)
   t.mock.method(logger, 'info', () => {})
@@ -197,6 +198,39 @@ describe('authentication and request validation', () => {
       (error) => error === applicationError,
     )
     assert.equal(deletedUserId, userId)
+  })
+
+  it('rejects registration when the email is already in use', async (t) => {
+    t.mock.method(User, 'exists', async (filter) => (filter.email ? { _id: 'existing' } : null))
+    t.mock.method(User, 'create', async () => assert.fail('must not create a duplicate account'))
+
+    await assert.rejects(
+      authService.register({ name: 'Sana Ahmed', email: 'sana@example.com', password: 'a-valid-pass-123' }),
+      (error) => error.statusCode === 409 && error.code === 'EMAIL_ALREADY_REGISTERED',
+    )
+  })
+
+  it('rejects registration when the phone number is already in use, ignoring formatting', async (t) => {
+    let phoneFilter
+    t.mock.method(User, 'exists', async (filter) => {
+      if (filter.phone) {
+        phoneFilter = filter.phone
+        return { _id: 'existing' }
+      }
+      return null
+    })
+    t.mock.method(User, 'create', async () => assert.fail('must not create a duplicate account'))
+
+    await assert.rejects(
+      authService.register({
+        name: 'Sana Ahmed',
+        email: 'new@example.com',
+        phone: '+92 300-000 0000',
+        password: 'a-valid-pass-123',
+      }),
+      (error) => error.statusCode === 409 && error.code === 'PHONE_ALREADY_REGISTERED',
+    )
+    assert.equal(phoneFilter, '+923000000000')
   })
 
   it('lets administrators log in without email verification', async (t) => {

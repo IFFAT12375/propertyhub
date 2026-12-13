@@ -10,6 +10,7 @@ import {
   hashToken,
 } from '../utils/tokens.js'
 import * as emailVerificationService from './emailVerification.service.js'
+import { normalizePhone } from '../utils/phone.js'
 
 const publicUserFields = 'name email phone role signupType accountStatus emailVerifiedAt createdAt updatedAt'
 
@@ -26,6 +27,14 @@ function serializeUser(user) {
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   }
+}
+
+export function emailAlreadyRegistered() {
+  return new AppError(409, 'EMAIL_ALREADY_REGISTERED', 'An account with this email already exists. Please use a different email.')
+}
+
+export function phoneAlreadyRegistered() {
+  return new AppError(409, 'PHONE_ALREADY_REGISTERED', 'An account with this phone number already exists. Please use a different phone number.')
 }
 
 function createExpiry() {
@@ -54,6 +63,14 @@ export async function register({
   signupType = 'user',
   sellerApplication,
 }) {
+  const normalizedPhone = normalizePhone(phone)
+  const [emailTaken, phoneTaken] = await Promise.all([
+    User.exists({ email }),
+    normalizedPhone ? User.exists({ phone: normalizedPhone }) : null,
+  ])
+  if (emailTaken) throw emailAlreadyRegistered()
+  if (phoneTaken) throw phoneAlreadyRegistered()
+
   const passwordHash = await User.hashPassword(password)
   try {
     const user = await User.create({
@@ -113,9 +130,9 @@ export async function register({
       verificationEmailSent,
     }
   } catch (error) {
-    if (error.code === 11000 && error.keyPattern?.email) {
-      throw new AppError(409, 'EMAIL_ALREADY_REGISTERED', 'An account with this email already exists.')
-    }
+    // A concurrent registration can still win the race; the unique indexes catch it here.
+    if (error.code === 11000 && error.keyPattern?.email) throw emailAlreadyRegistered()
+    if (error.code === 11000 && error.keyPattern?.phone) throw phoneAlreadyRegistered()
     throw error
   }
 }

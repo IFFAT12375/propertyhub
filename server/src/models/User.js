@@ -1,5 +1,6 @@
 import bcrypt from 'bcryptjs'
 import mongoose from 'mongoose'
+import { normalizePhone } from '../utils/phone.js'
 
 const userSchema = new mongoose.Schema(
   {
@@ -27,6 +28,7 @@ const userSchema = new mongoose.Schema(
       trim: true,
       maxlength: 32,
       default: '',
+      set: normalizePhone,
     },
     role: {
       type: String,
@@ -55,6 +57,11 @@ const userSchema = new mongoose.Schema(
 )
 
 userSchema.index({ email: 1 }, { unique: true })
+// Phone is optional, so uniqueness only applies to accounts that actually have one.
+userSchema.index(
+  { phone: 1 },
+  { unique: true, partialFilterExpression: { phone: { $type: 'string', $gt: '' } } },
+)
 userSchema.index({ role: 1, accountStatus: 1, createdAt: -1 })
 
 userSchema.statics.hashPassword = function hashPassword(password) {

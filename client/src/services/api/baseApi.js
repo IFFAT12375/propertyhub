@@ -19,7 +19,14 @@ let refreshRequest
 
 async function baseQueryWithReauth(args, api, extraOptions) {
   const result = await rawBaseQuery(args, api, extraOptions)
-  const skipRefresh = ['login', 'register', 'refreshSession', 'logout'].includes(api.endpoint)
+  const skipRefresh = [
+    'login',
+    'register',
+    'refreshSession',
+    'logout',
+    'verifyEmail',
+    'resendEmailVerification',
+  ].includes(api.endpoint)
   if (result.error?.status !== 401 || skipRefresh || !api.getState().auth.accessToken) {
     return result
   }

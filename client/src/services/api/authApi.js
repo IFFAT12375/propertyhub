@@ -13,11 +13,19 @@ export const authApi = baseApi.injectEndpoints({
       async onQueryStarted(_body, { dispatch, queryFulfilled }) {
         try {
           const { data } = await queryFulfilled
-          dispatch(setSession(data))
+          if (data.accessToken && data.user) dispatch(setSession(data))
         } catch {
           // The calling form displays the server error.
         }
       },
+    }),
+    verifyEmail: builder.mutation({
+      query: (body) => ({ url: 'auth/email/verify', method: 'POST', body }),
+      transformResponse: (response) => response.data,
+    }),
+    resendEmailVerification: builder.mutation({
+      query: (body) => ({ url: 'auth/email/resend', method: 'POST', body }),
+      transformResponse: (response) => response.data,
     }),
     refreshSession: builder.mutation({
       query: () => ({ url: 'auth/refresh', method: 'POST' }),
@@ -77,7 +85,9 @@ export const {
   useLazyGetCurrentUserQuery,
   useLoginMutation,
   useLogoutMutation,
+  useResendEmailVerificationMutation,
   useRefreshSessionMutation,
   useRegisterMutation,
+  useVerifyEmailMutation,
   useUpdateProfileMutation,
 } = authApi

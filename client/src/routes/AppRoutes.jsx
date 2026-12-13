@@ -19,6 +19,7 @@ import AdminDashboard from '../pages/AdminDashboard.jsx'
 import AdminSellerApplications from '../pages/AdminSellerApplications.jsx'
 import AdminProperties from '../pages/AdminProperties.jsx'
 import AdminUsers from '../pages/AdminUsers.jsx'
+import EmailVerification from '../pages/EmailVerification.jsx'
 
 function NotFound() {
   return (
@@ -40,6 +41,7 @@ export default function AppRoutes() {
       <Route path="/properties/:propertyId" element={<PropertyDetails />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/verify-email" element={<EmailVerification />} />
       <Route path="/inquiries/verify" element={<InquiryVerification />} />
       <Route
         path="/profile"

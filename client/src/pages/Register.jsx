@@ -65,6 +65,7 @@ export default function Register() {
         state: {
           registered: true,
           sellerApplicationSubmitted: Boolean(registration.sellerApplication),
+          verificationEmailSent: registration.verificationEmailSent,
         },
       })
     } catch (requestError) {
@@ -80,7 +81,7 @@ export default function Register() {
           align="center"
           eyebrow="Get started"
           title="Create your account"
-          description="Choose how you want to use PropertyHub."
+          description="Choose how you want to use PropertyHub. Verify your email to access account features."
         />
         {error && <div className="form-alert" role="alert">{error}</div>}
         <form className="auth-form" onSubmit={handleSubmit}>
@@ -159,7 +160,10 @@ export default function Register() {
             value={values.phone}
             onChange={handleChange}
             placeholder="+92 3XX XXXXXXX"
-            required
+            hint={values.signupType === 'seller'
+              ? 'Required for sellers. Use international format; verification is required before managing listings.'
+              : 'Optional for buyers.'}
+            required={values.signupType === 'seller'}
           />
           <FormField
             label="Password"

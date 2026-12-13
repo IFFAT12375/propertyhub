@@ -29,6 +29,9 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 - Verify email before accessing protected account features; public property browsing remains open.
 - Reset a forgotten password through a single-use emailed link that signs the account out of every device.
 - Reject duplicate registrations: each email address and phone number can belong to only one account.
+- Ask the **AI Property Assistant** real estate questions by typing or speaking, with answers grounded in real listings.
+- Get **AI property matches** ranked by budget, location, type, requirements, search history, and saved properties.
+- Receive **smart notifications** for new matching properties, price drops, saved-listing changes, and inquiry updates.
 - Save and remove favorite properties for authenticated accounts.
 - Choose a user or seller signup path; seller applications are reviewed before listing tools are granted.
 - Create, edit, archive, and update the availability of seller-owned listings.
@@ -75,6 +78,50 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 
 All verification and reset tokens are 256-bit random values. Only their SHA-256 hashes are stored, and expired records are removed automatically by MongoDB TTL indexes.
 
+### AI Assistant, Property Matching, and Notifications
+
+**AI Property Assistant**
+
+- A floating **Ask AI** button on every page opens a chat assistant for real estate questions: buying, renting, and selling in Lahore, comparing areas and budgets, property issues (tenant disputes, maintenance, possession delays, fraud warning signs), and general guidance on documents such as fard, registry, intiqal, NOC, and LDA approval.
+- When a question mentions an area, property type, rent or sale, or a budget (for example *"apartment for rent in Gulberg under 80k"* or *"house in Bahria for 2.5 crore"*), the API looks up up to five matching approved listings and gives them to the model. The assistant may recommend only those real listings and shows them as clickable cards. It never invents listings.
+- **Voice:** the microphone button dictates questions with the browser's built-in speech recognition (Chrome, Edge, and Safari; English or Urdu). The speaker button reads replies aloud. Audio stays in the browser and is never sent to PropertyHub.
+- Replies follow the user's language: English, Urdu script, or Roman Urdu.
+- Powered by the [Groq](https://console.groq.com) free tier. The default model is `openai/gpt-oss-20b` with low reasoning effort and capped reply length. Conversations are limited to the last 10 messages, and each visitor can send `AI_RATE_LIMIT_MAX` messages per rate-limit window (default 20 per 15 minutes). The API key stays on the server.
+- If `GROQ_API_KEY` is empty, the assistant returns `503 AI_ASSISTANT_UNAVAILABLE` and every other feature keeps working.
+
+**AI Property Matching** (`/recommendations`, shown as **For you** in the navigation)
+
+- Signed-in users can save preferences: buy or rent, preferred areas, property types, budget range, minimum bedrooms, and free-text requirements such as *"corner, solar, near park"*.
+- PropertyHub also learns from behaviour. Searches made while signed in are stored (the last 20 per user, removed after 180 days), and saved favorites count as signals too.
+- Each available listing is scored from 0 to 100: area (30), type (20), budget fit (25, partial credit within 15%), buy/rent match (15), bedrooms (10), and requirement keywords (up to 10). Results show the match percentage and the reasons, for example *"In your preferred area, Gulberg"* or *"PKR 3.5 crore fits your budget"*.
+- New users without any signals see the newest listings until they save preferences, search, or favorite something.
+
+**Smart Notifications** (bell icon in the navigation)
+
+| Alert | When it is sent | Who receives it |
+|---|---|---|
+| New matching property | An administrator approves a listing that fits saved preferences (sent once per listing) | Users with alerts turned on |
+| Price drop | A seller lowers the price and the edited listing is approved again | Everyone who saved the listing |
+| Saved listing update | A saved listing is sold, rented, deactivated, or available again | Everyone who saved the listing |
+| Inquiry update | A seller marks an inquiry as contacted, closed, or reopened | The signed-in user who sent it |
+| New inquiry | A verified inquiry arrives on a listing | The listing's seller |
+
+- The bell shows an unread count, refreshes every minute while the tab is active, and opens the related page when a notification is clicked. Users can mark one or all notifications as read.
+- Users can also turn on **email alerts** in their preferences to receive new-match and price-drop alerts by email (up to 50 emails per event).
+- Notifications are deleted automatically after 90 days. Sending a notification never blocks or fails the action that triggered it; failures are only logged.
+
+**AI and notification endpoints** (base path `/api/v1`)
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| `POST` | `/ai/chat` | Public, rate limited | Ask the assistant with `{ messages: [{ role, content }] }` |
+| `GET` | `/recommendations` | Signed in | Ranked matches with `matchScore` and `reasons` |
+| `GET` | `/recommendations/preferences` | Signed in | Read saved preferences |
+| `PATCH` | `/recommendations/preferences` | Signed in | Update preferences and alert settings |
+| `GET` | `/notifications` | Signed in | List notifications with `unreadCount` (`?unreadOnly=true` supported) |
+| `PATCH` | `/notifications/:id/read` | Signed in | Mark one notification as read |
+| `PATCH` | `/notifications/read-all` | Signed in | Mark all notifications as read |
+
 ## 5. Tech Stack
 
 | Layer | Technology |
@@ -84,6 +131,7 @@ All verification and reset tokens are 256-bit random values. Only their SHA-256 
 | Database | MongoDB, Mongoose 9 |
 | Authentication | bcryptjs, JSON Web Tokens, HttpOnly refresh cookie |
 | Email and verification | Resend, local/preview mock email, optional SMTP |
+| AI | Groq API (`openai/gpt-oss-20b`), browser Web Speech API for voice |
 | Validation and Security | Zod, Helmet, CORS allowlist, express-rate-limit |
 | DevOps/Hosting | Vercel for separate frontend and backend projects |
 | Testing/Tooling | Node.js test runner, Supertest, ESLint |
@@ -157,6 +205,7 @@ flowchart LR
   Browser["React browser app"] -->|HTTP + JWT cookie| API["Express API"]
   API --> MongoDB[(MongoDB)]
   API --> Email["Resend, SMTP, or mock email"]
+  API --> Groq["Groq AI API"]
   API --> Uploads["Local uploads or future object storage"]
 ```
 
@@ -224,6 +273,9 @@ Server environment variables:
 | `SMTP_USER` | SMTP username |
 | `SMTP_PASSWORD` | SMTP password |
 | `UPLOAD_DIR` | Published local upload directory |
+| `GROQ_API_KEY` | Server-only Groq API key for the AI assistant; leave empty to disable it |
+| `GROQ_MODEL` | Groq model ID (default `openai/gpt-oss-20b`) |
+| `AI_RATE_LIMIT_MAX` | AI messages allowed per visitor per rate-limit window (default 20) |
 
 For local development, the example uses `EMAIL_PROVIDER=mock`, which prints account verification, password reset, and inquiry verification links to the API log instead of sending email. To send real email, use either:
 
@@ -287,6 +339,8 @@ Docker instructions are `(not applicable)`: no Dockerfile or docker-compose conf
 5. Log in as the admin and approve a seller application. Administrators do not need email verification.
 6. Sign in as the approved seller and create listings or manage availability and inquiries.
 7. To test password recovery, choose **Forgot password?** on the login page, open the emailed (or logged) link, and set a new password.
+8. Click **Ask AI** at the bottom right to chat with the assistant. Use the microphone button to dictate a question.
+9. As a buyer, open **For you**, save your preferences, and review your ranked matches. Turn on alerts, then approve a matching listing as the admin to see the notification appear under the bell.
 
 Check the API:
 
@@ -327,6 +381,10 @@ curl -X POST http://localhost:5000/api/v1/auth/password/reset \
 - [x] User registration, login, refresh sessions, logout, and profile updates
 - [x] Favorites and verified inquiry workflows
 - [x] Account email verification, password reset, and unique email/phone registration
+- [x] AI property assistant with voice dictation
+- [x] Personalised property matching and in-app/email notifications
+- [ ] Real-time notifications over WebSockets instead of polling
+- [ ] Booking and viewing appointments
 - [x] Seller applications and administrator approvals
 - [x] Seller listing management and property moderation
 - [x] Vercel-ready SPA rewrites and basic crawler files

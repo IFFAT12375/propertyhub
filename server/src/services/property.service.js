@@ -28,6 +28,8 @@ function normalizeFields(fields, existingLocation) {
     block,
     street,
     address,
+    latitude,
+    longitude,
     ...propertyFields
   } = fields
 
@@ -35,7 +37,8 @@ function normalizeFields(fields, existingLocation) {
     locationArea !== undefined ||
     block !== undefined ||
     street !== undefined ||
-    address !== undefined
+    address !== undefined ||
+    latitude !== undefined
   ) {
     propertyFields.location = {
       ...(existingLocation?.toObject?.() ?? existingLocation ?? {}),
@@ -43,6 +46,7 @@ function normalizeFields(fields, existingLocation) {
       ...(block !== undefined ? { block } : {}),
       ...(street !== undefined ? { street } : {}),
       ...(address !== undefined ? { address } : {}),
+      ...(latitude !== undefined ? { latitude, longitude } : {}),
       city: 'Lahore',
     }
   }
@@ -223,17 +227,13 @@ export async function archiveProperty(propertyId, ownerId) {
   return serializeProperty(property)
 }
 
-export async function listPublicProperties(query) {
-  const {
-    page,
-    limit,
-    area,
-    category,
-    type,
-    purpose,
-    minPrice,
-    maxPrice,
-  } = query
+const publicSorts = Object.freeze({
+  newest: { createdAt: -1, _id: -1 },
+  price_asc: { price: 1, _id: -1 },
+  price_desc: { price: -1, _id: -1 },
+})
+
+function publicFilter({ area, category, type, purpose, minPrice, maxPrice, minBedrooms }) {
   const filter = {
     moderationStatus: 'approved',
     availabilityStatus: 'available',
@@ -248,9 +248,13 @@ export async function listPublicProperties(query) {
     if (minPrice !== undefined) filter.price.$gte = minPrice
     if (maxPrice !== undefined) filter.price.$lte = maxPrice
   }
+  if (minBedrooms) filter.bedrooms = { $gte: minBedrooms }
+  return filter
+}
 
-  const results = await Property.aggregate([
-    { $match: filter },
+// Public listings must belong to an active seller account.
+function activeSellerStages() {
+  return [
     {
       $lookup: {
         from: User.collection.name,
@@ -266,10 +270,19 @@ export async function listPublicProperties(query) {
         'owner.accountStatus': 'active',
       },
     },
+  ]
+}
+
+export async function listPublicProperties(query) {
+  const { page, limit, sort = 'newest' } = query
+
+  const results = await Property.aggregate([
+    { $match: publicFilter(query) },
+    ...activeSellerStages(),
     {
       $facet: {
         properties: [
-          { $sort: { createdAt: -1, _id: -1 } },
+          { $sort: publicSorts[sort] },
           { $skip: (page - 1) * limit },
           { $limit: limit },
           {
@@ -313,6 +326,61 @@ export async function listPublicProperties(query) {
       return property
     }),
     pagination: pagination(page, limit, totalItems),
+  }
+}
+
+export const mapPinLimit = 300
+
+// Lightweight markers for the map view: every matching listing, newest first.
+export async function listPublicPropertyPins(query) {
+  const pins = await Property.aggregate([
+    { $match: publicFilter(query) },
+    ...activeSellerStages(),
+    { $sort: publicSorts.newest },
+    { $limit: mapPinLimit + 1 },
+    {
+      $project: {
+        title: 1,
+        type: 1,
+        purpose: 1,
+        price: 1,
+        priceFrequency: 1,
+        area: 1,
+        areaUnit: 1,
+        bedrooms: 1,
+        bathrooms: 1,
+        location: 1,
+        createdAt: 1,
+        image: { $first: '$images.filename' },
+      },
+    },
+  ])
+  return {
+    pins: pins.slice(0, mapPinLimit).map(({ image, ...pin }) => ({
+      ...pin,
+      image: image ? imageUrl(image) : null,
+    })),
+    truncated: pins.length > mapPinLimit,
+  }
+}
+
+// Counts for the home page: listings per area, per type, and per purpose.
+export async function getPublicPropertyStats() {
+  const [result] = await Property.aggregate([
+    { $match: publicFilter({}) },
+    ...activeSellerStages(),
+    {
+      $facet: {
+        areas: [{ $group: { _id: '$location.area', count: { $sum: 1 } } }],
+        types: [{ $group: { _id: { purpose: '$purpose', type: '$type' }, count: { $sum: 1 } } }],
+        total: [{ $count: 'count' }],
+      },
+    },
+  ])
+  return {
+    total: result?.total[0]?.count ?? 0,
+    areas: Object.fromEntries((result?.areas ?? []).map(({ _id, count }) => [_id, count])),
+    types: (result?.types ?? []).map(({ _id, count }) => ({ ..._id, count })),
   }
 }
 

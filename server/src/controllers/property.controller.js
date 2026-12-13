@@ -8,6 +8,17 @@ export async function listPublicProperties(req, res) {
   res.status(200).json({ success: true, data: result })
 }
 
+export async function listPublicPropertyPins(req, res) {
+  const result = await propertyService.listPublicPropertyPins(req.validated.query)
+  res.status(200).json({ success: true, data: result })
+}
+
+export async function getPublicPropertyStats(_req, res) {
+  const stats = await propertyService.getPublicPropertyStats()
+  res.set('Cache-Control', 'public, max-age=300')
+  res.status(200).json({ success: true, data: stats })
+}
+
 export async function getPublicProperty(req, res) {
   const property = await propertyService.getPublicProperty(req.validated.params.id)
   res.status(200).json({ success: true, data: { property } })

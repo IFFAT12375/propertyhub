@@ -1,6 +1,7 @@
 import mongoose from 'mongoose'
 import {
   lahoreAreas,
+  lahoreBounds,
   propertyTypesByCategory,
 } from '../config/propertyOptions.js'
 
@@ -69,6 +70,19 @@ const propertySchema = new mongoose.Schema(
       block: { type: String, trim: true, maxlength: 100 },
       street: { type: String, trim: true, maxlength: 160 },
       address: { type: String, trim: true, maxlength: 500 },
+      // Optional exact map pin chosen by the seller.
+      latitude: {
+        type: Number,
+        min: lahoreBounds.minLatitude,
+        max: lahoreBounds.maxLatitude,
+        default: null,
+      },
+      longitude: {
+        type: Number,
+        min: lahoreBounds.minLongitude,
+        max: lahoreBounds.maxLongitude,
+        default: null,
+      },
     },
     images: {
       type: [propertyImageSchema],
@@ -116,6 +130,10 @@ propertySchema.pre('validate', function validatePropertyRules() {
   const allowedTypes = propertyTypesByCategory[this.category]
   if (allowedTypes && !allowedTypes.includes(this.type)) {
     this.invalidate('type', 'Property type does not match the selected category.')
+  }
+  const { latitude, longitude } = this.location ?? {}
+  if ((latitude == null) !== (longitude == null)) {
+    this.invalidate('location.latitude', 'Provide both latitude and longitude for the map pin.')
   }
   if (this.purpose === 'rent' && !this.priceFrequency) {
     this.invalidate('priceFrequency', 'Rental listings require a billing period.')

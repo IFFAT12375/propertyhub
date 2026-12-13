@@ -10,6 +10,7 @@ import {
   deleteImageParamsSchema,
   propertyIdParamsSchema,
   publicPropertyListQuerySchema,
+  publicPropertyMapQuerySchema,
   sellerPropertyListQuerySchema,
   updateAvailabilityBodySchema,
   updatePropertyBodySchema,
@@ -24,6 +25,12 @@ router.get(
   validate({ query: publicPropertyListQuerySchema }),
   propertyController.listPublicProperties,
 )
+router.get(
+  '/map',
+  validate({ query: publicPropertyMapQuerySchema }),
+  propertyController.listPublicPropertyPins,
+)
+router.get('/stats', propertyController.getPublicPropertyStats)
 router.get(
   '/mine',
   ...sellerAccess,

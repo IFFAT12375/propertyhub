@@ -61,16 +61,18 @@ h2,
 h3,
 h4 {
   color: var(--color-text);
-  line-height: 1.15;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
 }
 
 ::selection {
-  background: rgb(216 173 101 / 38%);
+  background: rgb(11 110 79 / 18%);
 }
 
 :focus-visible {
-  outline: 3px solid var(--color-accent);
-  outline-offset: 3px;
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
 }
 
 #root {

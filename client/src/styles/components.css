@@ -43,7 +43,7 @@
 
 .button--outline:hover {
   border-color: var(--color-primary);
-  background: rgb(23 74 58 / 5%);
+  background: rgb(11 110 79 / 5%);
 }
 
 .button--text {
@@ -91,7 +91,7 @@
 
 .form-control:focus {
   border-color: var(--color-primary);
-  box-shadow: 0 0 0 3px rgb(23 74 58 / 10%);
+  box-shadow: 0 0 0 3px rgb(11 110 79 / 10%);
 }
 
 .form-control[aria-invalid="true"] {
@@ -269,5 +269,97 @@ textarea.form-control {
 
   .search-bar__submit {
     width: 100%;
+  }
+}
+
+/* Shared by property, account, and dashboard pages */
+.button--light {
+  border-color: #fff;
+  background: #fff;
+  color: var(--color-primary);
+}
+
+.button--light:hover {
+  background: #f0f3ef;
+}
+
+
+.text-button {
+  border: 0;
+  padding: 0.25rem;
+  background: transparent;
+  color: var(--color-primary);
+  cursor: pointer;
+  font-size: 0.78rem;
+  font-weight: 650;
+}
+
+
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-5);
+  margin-top: var(--space-8);
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+}
+
+
+.inquiry-demo-note,
+.inquiry-feedback {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  font-size: 0.8rem;
+}
+
+.inquiry-demo-note {
+  background: #f1f3ef;
+  color: var(--color-text-muted);
+}
+
+.inquiry-demo-note svg {
+  flex: 0 0 auto;
+  color: var(--color-primary);
+}
+
+.inquiry-feedback {
+  margin-top: var(--space-3);
+  background: #e8f3ec;
+  color: #246746;
+}
+
+.inquiry-feedback--pending {
+  background: #fff3dc;
+  color: #875a13;
+}
+
+.inquiry-form {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+
+.inquiry-form__row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+
+@media (max-width: 36rem) {
+  .inquiry-form__row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pagination {
+    gap: var(--space-2);
+    font-size: 0.75rem;
+  }
+
+  .pagination .button {
+    padding-inline: 0.65rem;
   }
 }

@@ -94,7 +94,7 @@
 }
 
 .stat-card:hover {
-  border-color: rgb(23 74 58 / 35%);
+  border-color: rgb(11 110 79 / 35%);
   box-shadow: var(--shadow-card);
 }
 

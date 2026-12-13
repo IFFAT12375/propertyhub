@@ -1,6 +1,7 @@
 const publicLinks = [
   { to: '/properties?purpose=sale', label: 'Buy' },
   { to: '/properties?purpose=rent', label: 'Rent' },
+  { to: '/properties?view=map', label: 'Map search' },
 ]
 
 const roleLinks = {

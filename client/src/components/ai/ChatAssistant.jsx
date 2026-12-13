@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { openAssistantEvent } from '../../utils/assistant.js'
 import { Bot, Mic, MicOff, Send, Sparkles, Trash2, Volume2, VolumeX, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import useSpeechRecognition from '../../hooks/useSpeechRecognition.js'
@@ -61,6 +62,16 @@ export default function ChatAssistant() {
     sessionStorage.setItem(storageKey, JSON.stringify(messages.slice(-20)))
     listRef.current?.scrollTo({ top: listRef.current.scrollHeight, behavior: 'smooth' })
   }, [messages, isLoading])
+
+  // Other pages open the assistant with an optional question to pre-fill.
+  useEffect(() => {
+    function handleOpen(event) {
+      setOpen(true)
+      if (event.detail?.question) setInput(event.detail.question)
+    }
+    window.addEventListener(openAssistantEvent, handleOpen)
+    return () => window.removeEventListener(openAssistantEvent, handleOpen)
+  }, [])
 
   useEffect(() => {
     if (open) inputRef.current?.focus()

@@ -5,6 +5,7 @@ const publicLinks = [
 
 const roleLinks = {
   user: [
+    { to: '/recommendations', label: 'For you' },
     { to: '/favorites', label: 'Favorites' },
     { to: '/inquiries', label: 'My inquiries' },
   ],

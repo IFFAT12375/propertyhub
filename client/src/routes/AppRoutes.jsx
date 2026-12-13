@@ -22,6 +22,7 @@ import AdminUsers from '../pages/AdminUsers.jsx'
 import EmailVerification from '../pages/EmailVerification.jsx'
 import ForgotPassword from '../pages/ForgotPassword.jsx'
 import ResetPassword from '../pages/ResetPassword.jsx'
+import Recommendations from '../pages/Recommendations.jsx'
 
 function NotFound() {
   return (
@@ -50,6 +51,10 @@ export default function AppRoutes() {
       <Route
         path="/profile"
         element={<ProtectedRoute><Profile /></ProtectedRoute>}
+      />
+      <Route
+        path="/recommendations"
+        element={<ProtectedRoute><Recommendations /></ProtectedRoute>}
       />
       <Route
         path="/favorites"

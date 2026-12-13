@@ -20,14 +20,14 @@ describe('role-based navigation', () => {
   it('shows account features but no seller listing link to regular users', () => {
     assert.deepEqual(
       getNavigationLinks({ role: 'user', signupType: 'user' }).map(({ label }) => label),
-      ['Buy', 'Rent', 'Favorites', 'My inquiries'],
+      ['Buy', 'Rent', 'For you', 'Favorites', 'My inquiries'],
     )
   })
 
   it('shows application status to pending seller applicants', () => {
     assert.deepEqual(
       getNavigationLinks({ role: 'user', signupType: 'seller' }).map(({ label }) => label),
-      ['Buy', 'Rent', 'Favorites', 'My inquiries', 'Seller application'],
+      ['Buy', 'Rent', 'For you', 'Favorites', 'My inquiries', 'Seller application'],
     )
   })
 

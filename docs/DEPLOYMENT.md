@@ -37,6 +37,7 @@ Configure these variables in the API project's Vercel settings:
 | `EMAIL_PROVIDER`, `EMAIL_FROM` | `mock` in Preview; `resend` or `smtp` in Production with a verified sender |
 | `GROQ_API_KEY` | Server-only Groq key for the AI assistant; leave unset to disable the assistant |
 | `GROQ_MODEL`, `AI_RATE_LIMIT_MAX` | Optional; default `openai/gpt-oss-20b` and 20 messages per window |
+| `OVERPASS_URLS` | Optional; comma-separated Overpass endpoints for nearby places. Leave unset to use the public defaults |
 | `RESEND_API_KEY` | Server-only Resend key when `EMAIL_PROVIDER=resend` |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | Optional server-only SMTP settings when `EMAIL_PROVIDER=smtp` |
 

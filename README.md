@@ -24,7 +24,9 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 ## 4. Key Features
 
 - Browse approved, available properties for sale or rent across predefined Lahore areas.
-- Filter listings by area, category, type, purpose, price, and pagination.
+- Filter listings by area, category, type, purpose, price, and bedrooms, sort by newest or price, and switch between a list and a **map view** with price pins.
+- See every listing's location on an **interactive OpenStreetMap street map** (Leaflet), with nearby schools, hospitals, markets, transport, mosques, and parks and their walking distances.
+- Sellers can drop an exact map pin on their listing; listings without one appear near their area's centre.
 - Register and log in with a short-lived access token and HttpOnly refresh-token cookie.
 - Verify email before accessing protected account features; public property browsing remains open.
 - Reset a forgotten password through a single-use emailed link that signs the account out of every device.
@@ -78,6 +80,32 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 
 All verification and reset tokens are 256-bit random values. Only their SHA-256 hashes are stored, and expired records are removed automatically by MongoDB TTL indexes.
 
+### Interactive Maps
+
+- **Map search** (`/properties?view=map`): every listing that matches the filters is shown as a price tag on a Leaflet street map next to the results. Hovering a card highlights its pin, and clicking a pin opens a preview card. Up to 300 listings are pinned at once.
+- **Nearby places** on each property page: schools, hospitals and clinics, supermarkets and markets, bus stops and stations, mosques, and parks within 2 km, with straight-line distance and an estimated walking time. Clicking a place flies the map to it. A **Get directions** link opens Google Maps.
+- **Location pins**: sellers can click the map, drag the pin, or use their device location when adding or editing a listing. Pins must be inside Lahore. Listings without a pin are placed near their area's centre and labelled as approximate.
+- Map tiles and place data come from [OpenStreetMap](https://www.openstreetmap.org/copyright). Nearby places are fetched from public Overpass servers through the API and cached in MongoDB for 7 days, with older results kept for 90 days as a fallback. If the API cannot reach Overpass, the browser queries it directly.
+
+| Method | Path | Access | Purpose |
+|---|---|---|---|
+| `GET` | `/properties/map` | Public | Light map pins for every listing matching the filters (no pagination) |
+| `GET` | `/properties/stats` | Public | Listing counts by area, type, and purpose for the home page |
+| `GET` | `/places/nearby?lat=&lng=` | Public, rate limited | Nearby places around a point in Lahore |
+
+`GET /properties` also accepts `sort` (`newest`, `price_asc`, `price_desc`) and `minBedrooms`. Property create and update accept optional `latitude` and `longitude` (send both empty to remove a pin).
+
+### Sample Listings
+
+A fresh database has no public listings. To fill a development database with 18 approved sample listings across Lahore, with photos and map pins:
+
+```sh
+npm --prefix server run seed:demo            # create or refresh the sample listings
+npm --prefix server run seed:demo -- --remove   # delete them and the sample seller
+```
+
+The listings belong to a seller named *PropertyHub Sample Listings* that nobody can sign in to. The script refuses to run against production unless `--allow-production` is passed. Photos in `server/src/scripts/seed-images` are from [Unsplash](https://unsplash.com/license).
+
 ### AI Assistant, Property Matching, and Notifications
 
 **AI Property Assistant**
@@ -126,7 +154,8 @@ All verification and reset tokens are 256-bit random values. Only their SHA-256 
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19, Vite 8, Redux Toolkit, RTK Query, React Router 7 |
+| Frontend | React 19, Vite 8, Redux Toolkit, RTK Query, React Router 7, Leaflet and React Leaflet |
+| Maps | OpenStreetMap tiles, Overpass API for nearby places |
 | Backend | Node.js, Express 5 |
 | Database | MongoDB, Mongoose 9 |
 | Authentication | bcryptjs, JSON Web Tokens, HttpOnly refresh cookie |
@@ -276,6 +305,7 @@ Server environment variables:
 | `GROQ_API_KEY` | Server-only Groq API key for the AI assistant; leave empty to disable it |
 | `GROQ_MODEL` | Groq model ID (default `openai/gpt-oss-20b`) |
 | `AI_RATE_LIMIT_MAX` | AI messages allowed per visitor per rate-limit window (default 20) |
+| `OVERPASS_URLS` | Optional comma-separated Overpass endpoints for nearby places, tried in order (public servers by default) |
 
 For local development, the example uses `EMAIL_PROVIDER=mock`, which prints account verification, password reset, and inquiry verification links to the API log instead of sending email. To send real email, use either:
 
@@ -328,7 +358,7 @@ Docker instructions are `(not applicable)`: no Dockerfile or docker-compose conf
 ## 9. Usage
 
 1. Open the [live frontend](https://propertyhub-blush.vercel.app/) or `http://localhost:5173`.
-2. Browse `/properties`, filter the available listings, and open a property detail page.
+2. Run `npm --prefix server run seed:demo` for sample listings, then browse `/properties`, filter the listings, switch to **Map**, and open a property to see what is nearby.
 3. Register as a user or seller. Verify the email using the link printed by the server before logging in.
 4. Configure a local administrator using the development-only bootstrap command:
 
@@ -383,6 +413,7 @@ curl -X POST http://localhost:5000/api/v1/auth/password/reset \
 - [x] Account email verification, password reset, and unique email/phone registration
 - [x] AI property assistant with voice dictation
 - [x] Personalised property matching and in-app/email notifications
+- [x] Map search, seller location pins, and nearby places
 - [ ] Real-time notifications over WebSockets instead of polling
 - [ ] Booking and viewing appointments
 - [x] Seller applications and administrator approvals

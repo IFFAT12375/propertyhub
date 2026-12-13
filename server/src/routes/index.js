@@ -1,5 +1,6 @@
 import { Router } from 'express'
 import adminRoutes from './admin.routes.js'
+import aiRoutes from './ai.routes.js'
 import authRoutes from './auth.routes.js'
 import favoriteRoutes from './favorite.routes.js'
 import inquiryRoutes from './inquiry.routes.js'
@@ -16,5 +17,6 @@ router.use('/inquiries', inquiryRoutes)
 router.use('/seller-applications', sellerApplicationRoutes)
 router.use('/properties', propertyRoutes)
 router.use('/admin', adminRoutes)
+router.use('/ai', aiRoutes)
 
 export default router

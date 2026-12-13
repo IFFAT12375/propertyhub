@@ -69,6 +69,9 @@ const envSchema = z.object({
   SMTP_USER: z.string().trim().default(''),
   SMTP_PASSWORD: z.string().default(''),
   UPLOAD_DIR: z.string().trim().min(1).default('uploads'),
+  GROQ_API_KEY: z.string().trim().default(''),
+  GROQ_MODEL: z.string().trim().min(1).default('openai/gpt-oss-20b'),
+  AI_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
 })
 
 const parsedEnv = envSchema

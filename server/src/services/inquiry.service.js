@@ -4,6 +4,7 @@ import Property from '../models/Property.js'
 import AppError from '../utils/AppError.js'
 import { createOpaqueToken, hashToken } from '../utils/tokens.js'
 import { sendInquiryVerification } from './email.service.js'
+import { notifyInquiryUpdate, notifyNewInquiry } from './notification.service.js'
 
 function pagination(page, limit, totalItems) {
   return {
@@ -50,19 +51,18 @@ export async function createInquiry({ user, fields }) {
   }
 
   if (user) {
-    return {
-      inquiry: await Inquiry.create({
-        property: fields.propertyId,
-        seeker: user._id,
-        name,
-        email,
-        phone: fields.phone ?? user.phone,
-        message: fields.message,
-        verificationStatus: 'verified',
-        verifiedAt: new Date(),
-      }),
-      verificationRequired: false,
-    }
+    const inquiry = await Inquiry.create({
+      property: fields.propertyId,
+      seeker: user._id,
+      name,
+      email,
+      phone: fields.phone ?? user.phone,
+      message: fields.message,
+      verificationStatus: 'verified',
+      verifiedAt: new Date(),
+    })
+    await notifyNewInquiry(inquiry)
+    return { inquiry, verificationRequired: false }
   }
 
   const verificationToken = createOpaqueToken()
@@ -133,6 +133,7 @@ export async function verifyInquiry(token) {
   if (!inquiry) {
     throw new AppError(400, 'INVALID_INQUIRY_VERIFICATION', 'This inquiry verification link is invalid or has already been used.')
   }
+  await notifyNewInquiry(inquiry)
   return inquiry
 }
 
@@ -187,7 +188,9 @@ export async function updateFollowUpStatus(inquiryId, sellerId, followUpStatus) 
     throw new AppError(404, 'INQUIRY_NOT_FOUND', 'Verified inquiry not found.')
   }
 
+  const changed = inquiry.followUpStatus !== followUpStatus
   inquiry.followUpStatus = followUpStatus
   await inquiry.save()
+  if (changed) await notifyInquiryUpdate(inquiry)
   return inquiry
 }

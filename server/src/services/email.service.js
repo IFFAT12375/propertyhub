@@ -158,3 +158,23 @@ export async function sendPasswordReset({ email, resetUrl }) {
   })
   return true
 }
+
+export async function sendNotificationEmail({ email, title, message, link }) {
+  if (env.EMAIL_PROVIDER === 'mock') {
+    logger.info({ message: 'Development-only notification email (email not sent)', title })
+    return false
+  }
+  const url = link ? new URL(link, env.PUBLIC_WEB_URL).toString() : env.PUBLIC_WEB_URL
+  await sendEmail({
+    email,
+    subject: `PropertyHub: ${title}`,
+    text: [
+      message,
+      '',
+      `View it on PropertyHub: ${url}`,
+      '',
+      'You receive these emails because email alerts are on in your PropertyHub preferences.',
+    ].join('\n'),
+  })
+  return true
+}

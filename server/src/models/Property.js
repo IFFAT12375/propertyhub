@@ -104,6 +104,10 @@ const propertySchema = new mongoose.Schema(
       default: null,
     },
     reviewedAt: { type: Date, default: null },
+    // Notification bookkeeping: the last approved price when a seller lowers it,
+    // and when matching users were first alerted about this listing.
+    priceDropFrom: { type: Number, default: null },
+    matchNotifiedAt: { type: Date, default: null },
   },
   { timestamps: true, versionKey: false },
 )

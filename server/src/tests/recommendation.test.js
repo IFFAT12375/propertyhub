@@ -65,7 +65,8 @@ describe('property matching', () => {
     assert.equal(updatePreferencesBodySchema.safeParse({ user: 'someone-else' }).success, false)
   })
 
-  it('requires sign-in for recommendations', async () => {
+  it('requires sign-in for recommendations and notifications', async () => {
     assert.equal((await request(app).get('/api/v1/recommendations')).status, 401)
+    assert.equal((await request(app).get('/api/v1/notifications')).status, 401)
   })
 })

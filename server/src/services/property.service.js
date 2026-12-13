@@ -2,6 +2,11 @@ import Property from '../models/Property.js'
 import User from '../models/User.js'
 import AppError from '../utils/AppError.js'
 import {
+  notifyNewMatchingProperty,
+  notifyPriceDrop,
+  notifySavedListingStatus,
+} from './notification.service.js'
+import {
   cleanupUploads,
   imageUrl,
   promoteUploads,
@@ -126,8 +131,17 @@ export async function updateSellerProperty(propertyId, ownerId, fields, files) {
   }
 
   const images = await promoteUploads(additions)
+  const previousPrice = property.price
+  const wasApproved = property.moderationStatus === 'approved'
   try {
     Object.assign(property, normalizeFields(fields, property.location))
+    // Remember the highest approved price so a drop can be announced once the
+    // edited listing is approved again.
+    if (property.price < previousPrice && (wasApproved || property.priceDropFrom)) {
+      property.priceDropFrom = Math.max(property.priceDropFrom ?? 0, previousPrice)
+    } else if (property.priceDropFrom && property.price >= property.priceDropFrom) {
+      property.priceDropFrom = null
+    }
     property.images = addImageMetadata(property.images, images)
     property.moderationStatus = 'pending'
     property.rejectionReason = ''
@@ -188,8 +202,12 @@ export async function updateAvailability(propertyId, ownerId, availabilityStatus
     )
   }
 
+  const changed = property.availabilityStatus !== availabilityStatus
   property.availabilityStatus = availabilityStatus
   await property.save()
+  if (changed && property.moderationStatus === 'approved') {
+    await notifySavedListingStatus(property)
+  }
   return serializeProperty(property)
 }
 
@@ -355,5 +373,24 @@ export async function reviewProperty(propertyId, adminId, decision) {
     }
     throw new AppError(409, 'PROPERTY_ALREADY_REVIEWED', 'Only active pending listings can be reviewed.')
   }
+  if (property.moderationStatus === 'approved') {
+    await announceApprovedListing(property)
+  }
   return serializeProperty(property)
+}
+
+async function announceApprovedListing(property) {
+  const updates = {}
+  if (property.availabilityStatus === 'available' && !property.matchNotifiedAt) {
+    await notifyNewMatchingProperty(property)
+    updates.matchNotifiedAt = new Date()
+  }
+  if (property.priceDropFrom && property.priceDropFrom > property.price) {
+    await notifyPriceDrop(property, property.priceDropFrom)
+  }
+  if (property.priceDropFrom) updates.priceDropFrom = null
+  if (Object.keys(updates).length) {
+    await Property.updateOne({ _id: property._id }, { $set: updates })
+    Object.assign(property, updates)
+  }
 }

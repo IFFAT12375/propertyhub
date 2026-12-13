@@ -2,11 +2,14 @@ import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { env } from '../config/env.js'
 import * as authController from '../controllers/auth.controller.js'
+import authenticate from '../middlewares/authenticate.js'
 import validate from '../middlewares/validate.js'
 import AppError from '../utils/AppError.js'
 import {
   loginBodySchema,
   registerBodySchema,
+  resendEmailVerificationBodySchema,
+  verifyEmailBodySchema,
 } from '../validators/auth.validators.js'
 
 const router = Router()
@@ -26,6 +29,8 @@ const authRateLimit = rateLimit({
 
 router.post('/register', authRateLimit, validate({ body: registerBodySchema }), authController.register)
 router.post('/login', authRateLimit, validate({ body: loginBodySchema }), authController.login)
+router.post('/email/verify', authRateLimit, validate({ body: verifyEmailBodySchema }), authController.verifyEmail)
+router.post('/email/resend', authRateLimit, validate({ body: resendEmailVerificationBodySchema }), authController.resendEmailVerification)
 router.post('/refresh', authController.refresh)
 router.post('/logout', authController.logout)
 

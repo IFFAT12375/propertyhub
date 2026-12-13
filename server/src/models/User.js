@@ -24,9 +24,9 @@ const userSchema = new mongoose.Schema(
     },
     phone: {
       type: String,
-      required: true,
       trim: true,
       maxlength: 32,
+      default: '',
     },
     role: {
       type: String,
@@ -46,6 +46,10 @@ const userSchema = new mongoose.Schema(
       default: 'active',
       required: true,
     },
+    emailVerifiedAt: {
+      type: Date,
+      default: Date.now,
+    },
   },
   { timestamps: true, versionKey: false },
 )
@@ -58,6 +62,7 @@ userSchema.statics.hashPassword = function hashPassword(password) {
 }
 
 userSchema.methods.verifyPassword = function verifyPassword(password) {
+  if (!this.passwordHash) return false
   return bcrypt.compare(password, this.passwordHash)
 }
 

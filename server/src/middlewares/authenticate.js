@@ -30,7 +30,7 @@ export default async function authenticate(req, _res, next) {
   }
 
   const [user, session] = await Promise.all([
-    User.findById(payload.sub).select('name email phone role signupType accountStatus createdAt updatedAt'),
+    User.findById(payload.sub).select('name email phone role signupType accountStatus emailVerifiedAt createdAt updatedAt'),
     AuthSession.findOne({
       _id: payload.sid,
       user: payload.sub,
@@ -41,6 +41,10 @@ export default async function authenticate(req, _res, next) {
 
   if (!user || !session) {
     next(new AppError(401, 'INVALID_ACCESS_TOKEN', 'The access token is invalid or expired.'))
+    return
+  }
+  if (user.emailVerifiedAt === null) {
+    next(new AppError(403, 'EMAIL_NOT_VERIFIED', 'Verify your email address to access account features.'))
     return
   }
 

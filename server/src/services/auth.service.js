@@ -9,8 +9,9 @@ import {
   createOpaqueToken,
   hashToken,
 } from '../utils/tokens.js'
+import * as emailVerificationService from './emailVerification.service.js'
 
-const publicUserFields = 'name email phone role signupType accountStatus createdAt updatedAt'
+const publicUserFields = 'name email phone role signupType accountStatus emailVerifiedAt createdAt updatedAt'
 
 function serializeUser(user) {
   return {
@@ -21,6 +22,7 @@ function serializeUser(user) {
     role: user.role,
     signupType: user.signupType,
     accountStatus: user.accountStatus,
+    emailVerifiedAt: user.emailVerifiedAt,
     createdAt: user.createdAt,
     updatedAt: user.updatedAt,
   }
@@ -37,7 +39,6 @@ async function issueSession(user) {
     refreshTokenHash: hashToken(refreshToken),
     expiresAt: createExpiry(),
   })
-
   return {
     accessToken: createAccessToken(user.id, session.id),
     refreshToken,
@@ -61,6 +62,7 @@ export async function register({
       phone,
       passwordHash,
       signupType,
+      emailVerifiedAt: null,
     })
 
     let application = null
@@ -91,11 +93,24 @@ export async function register({
       }
     }
 
+    let verificationEmailSent = false
+    try {
+      verificationEmailSent = await emailVerificationService.sendVerification(user)
+    } catch (error) {
+      logger.error({
+        message: 'Registration created but account verification email could not be sent',
+        userId: user.id,
+        errorName: error.name,
+        errorCode: error.code,
+      })
+    }
+
     return {
       user: serializeUser(user),
       sellerApplication: application
         ? { id: application.id, status: application.status, createdAt: application.createdAt }
         : null,
+      verificationEmailSent,
     }
   } catch (error) {
     if (error.code === 11000 && error.keyPattern?.email) {
@@ -110,7 +125,36 @@ export async function login({ email, password }) {
   if (!user || !(await user.verifyPassword(password))) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.')
   }
+  if (user.emailVerifiedAt === null) {
+    let verificationEmailSent = false
+    try {
+      verificationEmailSent = await emailVerificationService.sendVerificationOnLogin(user)
+    } catch (error) {
+      logger.error({
+        message: 'Login blocked for unverified account and verification email could not be sent',
+        userId: user.id,
+        errorName: error.name,
+        errorCode: error.code,
+      })
+    }
+    throw new AppError(
+      403,
+      'EMAIL_NOT_VERIFIED',
+      verificationEmailSent
+        ? 'Your email is not verified yet. We sent a verification link to your inbox. Open it, then log in again.'
+        : 'Verify your email address before signing in.',
+      { verificationEmailSent },
+    )
+  }
   return issueSession(user)
+}
+
+export async function verifyEmail(token) {
+  return emailVerificationService.verifyEmail(token)
+}
+
+export async function resendEmailVerification(email) {
+  await emailVerificationService.resendVerification(email)
 }
 
 export async function refresh(refreshToken) {

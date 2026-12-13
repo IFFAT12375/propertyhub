@@ -14,7 +14,7 @@ const passwordSchema = z
 export const registerBodySchema = z.object({
   name: z.string().trim().min(2).max(100),
   email: emailSchema,
-  phone: phoneSchema,
+  phone: phoneSchema.optional().default(''),
   password: passwordSchema,
   signupType: z.enum(['user', 'seller']).default('user'),
   sellerApplication: createSellerApplicationBodySchema.optional(),
@@ -24,6 +24,13 @@ export const registerBodySchema = z.object({
       code: 'custom',
       path: ['sellerApplication'],
       message: 'Seller details are required when registering as a seller.',
+    })
+  }
+  if (registration.signupType === 'seller' && !registration.phone) {
+    context.addIssue({
+      code: 'custom',
+      path: ['phone'],
+      message: 'A phone number is required for seller registration.',
     })
   }
   if (registration.signupType === 'user' && registration.sellerApplication) {
@@ -38,4 +45,12 @@ export const registerBodySchema = z.object({
 export const loginBodySchema = z.object({
   email: emailSchema,
   password: z.string().min(1).max(72),
+}).strict()
+
+export const resendEmailVerificationBodySchema = z.object({
+  email: emailSchema,
+}).strict()
+
+export const verifyEmailBodySchema = z.object({
+  token: z.string().min(32).max(128),
 }).strict()

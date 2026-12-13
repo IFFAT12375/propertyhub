@@ -1,15 +1,26 @@
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import AuthSession from '../models/AuthSession.js'
+import EmailVerificationToken from '../models/EmailVerificationToken.js'
 import SellerApplication from '../models/SellerApplication.js'
 import User from '../models/User.js'
 import request from 'supertest'
 import app from '../app.js'
 import * as authService from '../services/auth.service.js'
-import { loginBodySchema, registerBodySchema } from '../validators/auth.validators.js'
+import {
+  loginBodySchema,
+  registerBodySchema,
+} from '../validators/auth.validators.js'
 import { updateProfileBodySchema } from '../validators/user.validators.js'
 import { createAccessToken, createOpaqueToken, hashToken, verifyAccessToken } from '../utils/tokens.js'
 import authorize from '../middlewares/authorize.js'
+import { logger } from '../config/logger.js'
+
+function mockEmailVerificationStorage(t) {
+  t.mock.method(EmailVerificationToken, 'deleteMany', async () => ({ deletedCount: 0 }))
+  t.mock.method(EmailVerificationToken, 'create', async (fields) => fields)
+  t.mock.method(logger, 'info', () => {})
+}
 
 describe('authentication and request validation', () => {
   it('normalizes email addresses and rejects weak registration input', () => {
@@ -76,11 +87,31 @@ describe('authentication and request validation', () => {
     }).success, false)
   })
 
+  it('allows buyer registration without a phone and requires phone details for seller signup', () => {
+    assert.equal(registerBodySchema.safeParse({
+      name: 'Sana Ahmed',
+      email: 'sana@example.com',
+      password: 'a-valid-pass-123',
+    }).success, true)
+    assert.equal(registerBodySchema.safeParse({
+      name: 'Sana Ahmed',
+      email: 'sana@example.com',
+      password: 'a-valid-pass-123',
+      signupType: 'seller',
+      sellerApplication: {
+        sellerType: 'owner',
+        phone: '+92 300 0000000',
+        message: 'I own properties that I would like to list.',
+      },
+    }).success, false)
+  })
+
   it('creates seller applications at signup without granting the seller role', async (t) => {
     const userId = '507f191e810c19729de860ea'
     const createdAt = new Date('2026-01-01T00:00:00.000Z')
     let createdUserFields
     let createdApplicationFields
+    mockEmailVerificationStorage(t)
     t.mock.method(User, 'hashPassword', async () => 'hashed-password')
     t.mock.method(User, 'create', async (fields) => {
       createdUserFields = fields
@@ -130,6 +161,7 @@ describe('authentication and request validation', () => {
     const userId = '507f191e810c19729de860ea'
     const applicationError = new Error('application write failed')
     let deletedUserId
+    mockEmailVerificationStorage(t)
     t.mock.method(User, 'hashPassword', async () => 'hashed-password')
     t.mock.method(User, 'create', async () => ({
       _id: userId,
@@ -202,7 +234,7 @@ describe('authentication and request validation', () => {
   it('returns structured field errors for invalid registration requests', async () => {
     const response = await request(app)
       .post('/api/v1/auth/register')
-      .send({ name: 'S', email: 'bad', password: 'tiny' })
+      .send({ name: 'S', email: 'bad', phone: '1', password: 'tiny' })
 
     assert.equal(response.status, 400)
     assert.equal(response.body.error.code, 'VALIDATION_ERROR')
@@ -216,6 +248,96 @@ describe('authentication and request validation', () => {
 
     assert.equal(response.status, 400)
     assert.equal(response.body.error.code, 'VALIDATION_ERROR')
+  })
+
+  it('blocks password login until the account email is verified', async (t) => {
+    mockEmailVerificationStorage(t)
+    t.mock.method(EmailVerificationToken, 'findOne', async () => null)
+    t.mock.method(User, 'findOne', () => ({
+      select: async () => ({
+        _id: '507f191e810c19729de860ea',
+        email: 'buyer@example.com',
+        emailVerifiedAt: null,
+        verifyPassword: async () => true,
+      }),
+    }))
+
+    await assert.rejects(
+      authService.login({ email: 'buyer@example.com', password: 'valid-password' }),
+      (error) => error.code === 'EMAIL_NOT_VERIFIED' && 'verificationEmailSent' in error.details,
+    )
+    assert.equal(EmailVerificationToken.create.mock.callCount(), 1)
+  })
+
+  it('does not resend a login verification email within the cooldown window', async (t) => {
+    mockEmailVerificationStorage(t)
+    t.mock.method(EmailVerificationToken, 'findOne', async () => ({ _id: 'recent-token' }))
+    t.mock.method(User, 'findOne', () => ({
+      select: async () => ({
+        _id: '507f191e810c19729de860ea',
+        email: 'buyer@example.com',
+        emailVerifiedAt: null,
+        verifyPassword: async () => true,
+      }),
+    }))
+
+    await assert.rejects(
+      authService.login({ email: 'buyer@example.com', password: 'valid-password' }),
+      (error) => error.code === 'EMAIL_NOT_VERIFIED' && error.details.verificationEmailSent === true,
+    )
+    assert.equal(EmailVerificationToken.create.mock.callCount(), 0)
+  })
+
+  it('keeps legacy accounts without an email verification field usable', async (t) => {
+    const userId = '507f191e810c19729de860ea'
+    t.mock.method(User, 'findOne', () => ({
+      select: async () => ({
+        _id: userId,
+        id: userId,
+        name: 'Legacy Buyer',
+        email: 'legacy@example.com',
+        role: 'user',
+        signupType: 'user',
+        accountStatus: 'active',
+        emailVerifiedAt: undefined,
+        verifyPassword: async () => true,
+      }),
+    }))
+    t.mock.method(AuthSession, 'create', async () => ({ id: '507f1f77bcf86cd799439011' }))
+
+    const session = await authService.login({
+      email: 'legacy@example.com',
+      password: 'valid-password',
+    })
+
+    assert.ok(session.accessToken)
+    assert.equal(session.user.emailVerifiedAt, undefined)
+  })
+
+  it('creates a normal session when an administrator logs in with a password', async (t) => {
+    const userId = '507f191e810c19729de860ea'
+    t.mock.method(User, 'findOne', () => ({
+      select: async () => ({
+        _id: userId,
+        id: userId,
+        name: 'PropertyHub Admin',
+        email: 'admin@example.com',
+        role: 'admin',
+        signupType: 'user',
+        accountStatus: 'active',
+        emailVerifiedAt: new Date(),
+        verifyPassword: async () => true,
+      }),
+    }))
+    t.mock.method(AuthSession, 'create', async () => ({ id: '507f1f77bcf86cd799439011' }))
+
+    const session = await authService.login({
+      email: 'admin@example.com',
+      password: 'valid-password',
+    })
+
+    assert.ok(session.accessToken)
+    assert.equal(session.user.role, 'admin')
   })
 
   it('requires an access token for protected user routes', async () => {
@@ -237,6 +359,7 @@ describe('authentication and request validation', () => {
         role: 'user',
         signupType: 'user',
         accountStatus: 'active',
+        emailVerifiedAt: new Date(),
       }),
     }))
     t.mock.method(AuthSession, 'findOne', async () => ({ id: sessionId }))
@@ -271,4 +394,5 @@ describe('authentication and request validation', () => {
     )
     assert.equal(userError, undefined)
   })
+
 })

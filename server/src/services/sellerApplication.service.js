@@ -49,6 +49,9 @@ export async function reviewApplication(applicationId, adminId, decision) {
       if (!applicant) {
         throw new AppError(404, 'APPLICANT_NOT_FOUND', 'The applicant account could not be found.')
       }
+      if (applicant.emailVerifiedAt === null) {
+        throw new AppError(409, 'APPLICANT_EMAIL_NOT_VERIFIED', 'The applicant must verify their email before seller approval.')
+      }
       if (applicant.role !== 'seller') {
         applicant.role = 'seller'
         await applicant.save()
@@ -56,6 +59,17 @@ export async function reviewApplication(applicationId, adminId, decision) {
       return existing
     }
     throw new AppError(409, 'SELLER_APPLICATION_ALREADY_REVIEWED', 'This seller application has already been reviewed.')
+  }
+
+  let applicant
+  if (decision.status === 'approved') {
+    applicant = await User.findById(existing.applicant)
+    if (!applicant) {
+      throw new AppError(404, 'APPLICANT_NOT_FOUND', 'The applicant account could not be found.')
+    }
+    if (applicant.emailVerifiedAt === null) {
+      throw new AppError(409, 'APPLICANT_EMAIL_NOT_VERIFIED', 'The applicant must verify their email before seller approval.')
+    }
   }
 
   const reviewedApplication = await SellerApplication.findOneAndUpdate(
@@ -76,10 +90,6 @@ export async function reviewApplication(applicationId, adminId, decision) {
   }
 
   if (decision.status === 'approved') {
-    const applicant = await User.findById(reviewedApplication.applicant)
-    if (!applicant) {
-      throw new AppError(404, 'APPLICANT_NOT_FOUND', 'The applicant account could not be found.')
-    }
     applicant.role = 'seller'
     await applicant.save()
   }

@@ -36,6 +36,19 @@ export async function login(req, res) {
   })
 }
 
+export async function verifyEmail(req, res) {
+  const result = await authService.verifyEmail(req.validated.body.token)
+  res.status(200).json({ success: true, data: result })
+}
+
+export async function resendEmailVerification(req, res) {
+  await authService.resendEmailVerification(req.validated.body.email)
+  res.status(200).json({
+    success: true,
+    data: { message: 'If that account needs verification, a new link has been sent.' },
+  })
+}
+
 export async function refresh(req, res) {
   const result = await authService.refresh(req.cookies.refreshToken)
   sendRefreshCookie(res, result.refreshToken)

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ImagePlus, X } from 'lucide-react'
 import Button from '../common/Button.jsx'
 import FormField from '../common/FormField.jsx'
 import { lahoreAreas } from '../../data/locations.js'
+
+const LocationPicker = lazy(() => import('../map/LocationPicker.jsx'))
 
 const residentialTypes = ['house', 'apartment', 'plot']
 const commercialTypes = ['office', 'shop', 'warehouse']
@@ -23,6 +25,9 @@ function initialValues(property) {
     bedrooms: property?.bedrooms?.toString() ?? '',
     bathrooms: property?.bathrooms?.toString() ?? '',
     locationArea: property?.location?.area || '',
+    pin: property?.location?.latitude != null && property?.location?.longitude != null
+      ? { latitude: property.location.latitude, longitude: property.location.longitude }
+      : null,
     phoneVisible: property?.phoneVisible ?? true,
   }
 }
@@ -144,6 +149,9 @@ export default function PropertyForm({
       bedrooms: values.bedrooms,
       bathrooms: values.bathrooms,
       locationArea: values.locationArea,
+      // Empty values clear a pin the seller removed.
+      latitude: values.pin ? String(values.pin.latitude) : '',
+      longitude: values.pin ? String(values.pin.longitude) : '',
       phoneVisible: String(values.phoneVisible),
     }
     Object.entries(fields).forEach(([name, value]) => {
@@ -289,6 +297,17 @@ export default function PropertyForm({
           onChange={updateField}
           required
         />
+      </div>
+
+      <div className="form-field">
+        <span className="form-field__label">Exact location on the map (optional)</span>
+        <Suspense fallback={<div className="location-picker__placeholder">Loading map…</div>}>
+          <LocationPicker
+            value={values.pin}
+            area={values.locationArea}
+            onChange={(pin) => setValues((current) => ({ ...current, pin }))}
+          />
+        </Suspense>
       </div>
 
       <div className="form-field upload-field">

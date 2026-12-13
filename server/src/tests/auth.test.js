@@ -199,6 +199,24 @@ describe('authentication and request validation', () => {
     assert.equal(deletedUserId, userId)
   })
 
+  it('lets administrators log in without email verification', async (t) => {
+    const userId = '507f191e810c19729de860ea'
+    t.mock.method(User, 'findOne', () => ({
+      select: async () => ({
+        _id: userId,
+        id: userId,
+        email: 'admin@example.com',
+        role: 'admin',
+        emailVerifiedAt: null,
+        verifyPassword: async () => true,
+      }),
+    }))
+    t.mock.method(AuthSession, 'create', async () => ({ id: '507f1f77bcf86cd799439011' }))
+
+    const session = await authService.login({ email: 'admin@example.com', password: 'valid-password' })
+    assert.ok(session.accessToken)
+  })
+
   it('rejects unknown registration fields to prevent mass assignment', () => {
     const result = registerBodySchema.safeParse({
       name: 'Sana Ahmed',

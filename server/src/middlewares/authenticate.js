@@ -43,7 +43,7 @@ export default async function authenticate(req, _res, next) {
     next(new AppError(401, 'INVALID_ACCESS_TOKEN', 'The access token is invalid or expired.'))
     return
   }
-  if (user.emailVerifiedAt === null) {
+  if (user.emailVerifiedAt === null && user.role !== 'admin') {
     next(new AppError(403, 'EMAIL_NOT_VERIFIED', 'Verify your email address to access account features.'))
     return
   }

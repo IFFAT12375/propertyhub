@@ -125,7 +125,8 @@ export async function login({ email, password }) {
   if (!user || !(await user.verifyPassword(password))) {
     throw new AppError(401, 'INVALID_CREDENTIALS', 'Email or password is incorrect.')
   }
-  if (user.emailVerifiedAt === null) {
+  // Administrators are created by the bootstrap script and never need email verification.
+  if (user.emailVerifiedAt === null && user.role !== 'admin') {
     let verificationEmailSent = false
     try {
       verificationEmailSent = await emailVerificationService.sendVerificationOnLogin(user)

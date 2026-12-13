@@ -4,6 +4,7 @@ import aiRoutes from './ai.routes.js'
 import authRoutes from './auth.routes.js'
 import favoriteRoutes from './favorite.routes.js'
 import inquiryRoutes from './inquiry.routes.js'
+import recommendationRoutes from './recommendation.routes.js'
 import sellerApplicationRoutes from './sellerApplication.routes.js'
 import propertyRoutes from './property.routes.js'
 import userRoutes from './user.routes.js'
@@ -18,5 +19,6 @@ router.use('/seller-applications', sellerApplicationRoutes)
 router.use('/properties', propertyRoutes)
 router.use('/admin', adminRoutes)
 router.use('/ai', aiRoutes)
+router.use('/recommendations', recommendationRoutes)
 
 export default router

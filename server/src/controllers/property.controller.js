@@ -1,7 +1,10 @@
 import * as propertyService from '../services/property.service.js'
+import { recordSearch } from '../services/recommendation.service.js'
 
 export async function listPublicProperties(req, res) {
   const result = await propertyService.listPublicProperties(req.validated.query)
+  // Signed-in searches feed personalised recommendations; recordSearch never throws.
+  if (req.user) await recordSearch(req.user._id, req.validated.query)
   res.status(200).json({ success: true, data: result })
 }
 

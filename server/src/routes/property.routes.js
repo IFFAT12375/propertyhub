@@ -2,6 +2,7 @@ import { Router } from 'express'
 import * as propertyController from '../controllers/property.controller.js'
 import authenticate from '../middlewares/authenticate.js'
 import authorize from '../middlewares/authorize.js'
+import softAuthenticate from '../middlewares/softAuthenticate.js'
 import uploadPropertyImages from '../middlewares/uploadPropertyImages.js'
 import validate from '../middlewares/validate.js'
 import {
@@ -19,6 +20,7 @@ const sellerAccess = [authenticate, authorize('seller')]
 
 router.get(
   '/',
+  softAuthenticate,
   validate({ query: publicPropertyListQuerySchema }),
   propertyController.listPublicProperties,
 )

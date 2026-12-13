@@ -44,7 +44,7 @@ function normalizeFields(fields, existingLocation) {
   return propertyFields
 }
 
-function serializeProperty(property) {
+export function serializeProperty(property) {
   const value = property.toObject ? property.toObject() : { ...property }
   value.images = (value.images ?? []).map((image) => ({
     ...image,

@@ -5,8 +5,20 @@ if (process.env.NODE_ENV !== 'test') {
   dotenv.config()
 }
 
+const defaultAppEnv = process.env.VERCEL_ENV === 'preview'
+  ? 'preview'
+  : process.env.VERCEL_ENV === 'production'
+    ? 'production'
+    : process.env.VERCEL_ENV === 'development'
+      ? 'local'
+      : process.env.NODE_ENV === 'production'
+        ? 'production'
+        : 'local'
+
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  APP_ENV: z.enum(['local', 'preview', 'production']).default(defaultAppEnv),
+  VERCEL_ENV: z.enum(['development', 'preview', 'production']).optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   MONGO_URI: z
     .string()
@@ -44,12 +56,16 @@ const envSchema = z.object({
   PUBLIC_API_URL: z.string().url().default('http://localhost:5000'),
   PUBLIC_WEB_URL: z.string().url().default('http://localhost:5173'),
   INQUIRY_VERIFICATION_TTL_MINUTES: z.coerce.number().int().positive().default(45),
-  EMAIL_PROVIDER: z.enum(['console', 'smtp']).default('console'),
-  EMAIL_FROM: z.string().min(1).default('PropertyHub <no-reply@propertyhub.local>'),
-  SMTP_HOST: z.string().default(''),
+  EMAIL_VERIFICATION_TTL_MINUTES: z.coerce.number().int().positive().default(30),
+  EMAIL_PROVIDER: z.enum(['mock', 'console', 'resend', 'smtp'])
+    .default('mock')
+    .transform((provider) => provider === 'console' ? 'mock' : provider),
+  EMAIL_FROM: z.string().min(1).default('PropertyHub <iffatsattar6@gmail.com>'),
+  RESEND_API_KEY: z.string().trim().default(''),
+  SMTP_HOST: z.string().trim().default(''),
   SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(587),
   SMTP_SECURE: z.stringbool().default(false),
-  SMTP_USER: z.string().default(''),
+  SMTP_USER: z.string().trim().default(''),
   SMTP_PASSWORD: z.string().default(''),
   UPLOAD_DIR: z.string().trim().min(1).default('uploads'),
 })
@@ -57,7 +73,35 @@ const envSchema = z.object({
 const parsedEnv = envSchema
   .superRefine((config, context) => {
     if (
+      config.VERCEL_ENV &&
+      config.APP_ENV !== (config.VERCEL_ENV === 'development' ? 'local' : config.VERCEL_ENV)
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['APP_ENV'],
+        message: 'APP_ENV must match the Vercel deployment environment',
+      })
+    }
+    if (config.APP_ENV === 'preview' && config.VERCEL_ENV !== 'preview') {
+      context.addIssue({
+        code: 'custom',
+        path: ['APP_ENV'],
+        message: 'APP_ENV=preview requires the Vercel Preview environment',
+      })
+    }
+    if (
       config.NODE_ENV === 'production' &&
+      config.APP_ENV === 'local' &&
+      config.VERCEL_ENV !== 'development'
+    ) {
+      context.addIssue({
+        code: 'custom',
+        path: ['APP_ENV'],
+        message: 'Local development cannot run in a production runtime',
+      })
+    }
+    if (
+      config.APP_ENV !== 'local' &&
       (config.JWT_ACCESS_SECRET.startsWith('development-only-') ||
         config.JWT_ACCESS_SECRET.startsWith('replace-with-'))
     ) {
@@ -74,11 +118,18 @@ const parsedEnv = envSchema
         message: 'SMTP_HOST, SMTP_USER, and SMTP_PASSWORD are required when EMAIL_PROVIDER=smtp',
       })
     }
-    if (config.NODE_ENV === 'production' && config.EMAIL_PROVIDER !== 'smtp') {
+    if (config.EMAIL_PROVIDER === 'resend' && !config.RESEND_API_KEY) {
       context.addIssue({
         code: 'custom',
         path: ['EMAIL_PROVIDER'],
-        message: 'SMTP email delivery must be configured in production',
+        message: 'RESEND_API_KEY is required when EMAIL_PROVIDER=resend',
+      })
+    }
+    if (config.APP_ENV === 'production' && !['resend', 'smtp'].includes(config.EMAIL_PROVIDER)) {
+      context.addIssue({
+        code: 'custom',
+        path: ['EMAIL_PROVIDER'],
+        message: 'Mock email delivery is not allowed in production',
       })
     }
   })

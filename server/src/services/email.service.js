@@ -15,8 +15,68 @@ const smtpTransport = env.EMAIL_PROVIDER === 'smtp'
     })
   : null
 
+async function sendWithResend({ email, subject, text }) {
+  let response
+  try {
+    response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: {
+        Authorization: `Bearer ${env.RESEND_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        from: env.EMAIL_FROM,
+        to: [email],
+        subject,
+        text,
+      }),
+      signal: AbortSignal.timeout(10000),
+    })
+  } catch (error) {
+    logger.warn({
+      message: 'Resend email request failed',
+      errorName: error.name,
+      errorCode: error.code,
+    })
+    throw new Error('Resend could not deliver the email.')
+  }
+
+  if (!response.ok) {
+    logger.warn({
+      message: 'Resend rejected an email request',
+      statusCode: response.status,
+    })
+    throw new Error('Resend could not deliver the email.')
+  }
+
+  const result = await response.json()
+  if (!result.id) {
+    throw new Error('Resend did not return an email identifier.')
+  }
+  return result.id
+}
+
+async function sendEmail({ email, subject, text }) {
+  if (env.EMAIL_PROVIDER === 'smtp') {
+    const result = await smtpTransport.sendMail({
+      from: env.EMAIL_FROM,
+      to: email,
+      subject,
+      text,
+    })
+    if (!result.accepted?.length) {
+      throw new Error('SMTP did not accept the email recipient.')
+    }
+    return result.messageId
+  }
+  if (env.EMAIL_PROVIDER === 'resend') {
+    return sendWithResend({ email, subject, text })
+  }
+  return null
+}
+
 export async function sendInquiryVerification({ email, verificationUrl }) {
-  if (env.EMAIL_PROVIDER === 'console') {
+  if (env.EMAIL_PROVIDER === 'mock') {
     logger.info({
       message: 'Development-only inquiry verification link (email not sent)',
       email,
@@ -25,9 +85,8 @@ export async function sendInquiryVerification({ email, verificationUrl }) {
     return false
   }
 
-  const result = await smtpTransport.sendMail({
-    from: env.EMAIL_FROM,
-    to: email,
+  const messageId = await sendEmail({
+    email,
     subject: 'Verify your PropertyHub inquiry',
     text: [
       'Please verify your email address to share your inquiry with the property seller.',
@@ -37,13 +96,36 @@ export async function sendInquiryVerification({ email, verificationUrl }) {
     ].join('\n'),
   })
 
-  if (!result.accepted?.length) {
-    throw new Error('SMTP did not accept the inquiry verification email recipient.')
-  }
-
   logger.info({
     message: 'Inquiry verification email sent',
-    messageId: result.messageId,
+    messageId,
+  })
+  return true
+}
+
+export async function sendAccountVerification({ email, verificationUrl }) {
+  if (env.EMAIL_PROVIDER === 'mock') {
+    logger.info({
+      message: 'Development-only account verification link (email not sent)',
+      verificationUrl,
+    })
+    return false
+  }
+
+  const messageId = await sendEmail({
+    email,
+    subject: 'Verify your PropertyHub email',
+    text: [
+      'Verify your email address to activate your PropertyHub account.',
+      '',
+      `This link expires in ${env.EMAIL_VERIFICATION_TTL_MINUTES} minutes:`,
+      verificationUrl,
+    ].join('\n'),
+  })
+
+  logger.info({
+    message: 'Account verification email sent',
+    messageId,
   })
   return true
 }

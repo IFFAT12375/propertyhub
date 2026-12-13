@@ -40,6 +40,8 @@ describe('admin user management', () => {
       env: {
         ...process.env,
         NODE_ENV: 'production',
+        APP_ENV: 'production',
+        VERCEL_ENV: 'production',
         MONGO_URI: 'mongodb://127.0.0.1:1/propertyhub',
         JWT_ACCESS_SECRET: 'test-production-secret-that-is-long-enough',
         EMAIL_PROVIDER: 'smtp',

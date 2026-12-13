@@ -81,6 +81,8 @@ describe('backend foundation', () => {
         env: {
           ...process.env,
           NODE_ENV: 'production',
+          APP_ENV: 'production',
+          VERCEL_ENV: 'production',
           JWT_ACCESS_SECRET: 'development-only-secret-change-before-deploying',
         },
       },
@@ -111,7 +113,7 @@ describe('backend foundation', () => {
     assert.match(result.stderr, /SMTP_HOST, SMTP_USER, and SMTP_PASSWORD are required/)
   })
 
-  it('requires SMTP delivery in production even when credentials are valid', () => {
+  it('rejects mock email delivery in production', () => {
     const result = spawnSync(
       process.execPath,
       ['--input-type=module', '-e', "import('./src/config/env.js')"],
@@ -121,14 +123,34 @@ describe('backend foundation', () => {
         env: {
           ...process.env,
           NODE_ENV: 'production',
+          APP_ENV: 'production',
           JWT_ACCESS_SECRET: 'production-signing-secret-that-is-long-enough',
-          EMAIL_PROVIDER: 'console',
+          EMAIL_PROVIDER: 'mock',
         },
       },
     )
 
     assert.equal(result.status, 1)
-    assert.match(result.stderr, /SMTP email delivery must be configured in production/)
+    assert.match(result.stderr, /Mock email delivery is not allowed in production/)
+  })
+
+  it('does not treat a production runtime as Local when Vercel metadata is absent', () => {
+    const childEnv = {
+      ...process.env,
+      NODE_ENV: 'production',
+      APP_ENV: 'local',
+      JWT_ACCESS_SECRET: 'private-runtime-signing-secret-that-is-long-enough',
+      EMAIL_PROVIDER: 'mock',
+    }
+    delete childEnv.VERCEL_ENV
+    const result = spawnSync(
+      process.execPath,
+      ['--input-type=module', '-e', "import('./src/config/env.js')"],
+      { cwd: process.cwd(), encoding: 'utf8', env: childEnv },
+    )
+
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /Local development cannot run in a production runtime/)
   })
 
   it('serves a versioned liveness check with a request ID', async () => {

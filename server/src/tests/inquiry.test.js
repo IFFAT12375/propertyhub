@@ -82,9 +82,9 @@ describe('inquiry request validation', () => {
     assert.equal(updateInquiryFollowUpBodySchema.safeParse({ followUpStatus: 'new' }).success, false)
   })
 
-  it('uses the approved expiry and clearly reports console-only development email', async () => {
+  it('uses the approved expiry and clearly reports mock development email', async () => {
     assert.equal(env.INQUIRY_VERIFICATION_TTL_MINUTES, 45)
-    if (env.EMAIL_PROVIDER !== 'console') return
+    if (env.EMAIL_PROVIDER !== 'mock') return
 
     const messages = []
     const originalInfo = logger.info
@@ -107,6 +107,39 @@ describe('inquiry request validation', () => {
     }
   })
 
+  it('sends verification email through Resend without leaking the API key', () => {
+    const result = spawnSync(
+      process.execPath,
+      [
+        '--input-type=module',
+        '-e',
+        [
+          'let capturedRequest',
+          'globalThis.fetch = async (url, options) => { capturedRequest = { url, options }; return { ok: true, json: async () => ({ id: "email-test-id" }) } }',
+          "const { sendAccountVerification } = await import('./src/services/email.service.js')",
+          "const sent = await sendAccountVerification({ email: 'user@example.test', verificationUrl: 'https://web.example.test/verify-email?token=test-token' })",
+          'const body = JSON.parse(capturedRequest.options.body)',
+          'if (!sent || capturedRequest.url !== "https://api.resend.com/emails" || capturedRequest.options.headers.Authorization !== "Bearer resend-test-secret" || body.to[0] !== "user@example.test") process.exitCode = 1',
+        ].join(';'),
+      ],
+      {
+        cwd: process.cwd(),
+        encoding: 'utf8',
+        env: {
+          ...process.env,
+          NODE_ENV: 'test',
+          APP_ENV: 'local',
+          EMAIL_PROVIDER: 'resend',
+          EMAIL_FROM: 'PropertyHub <test@example.test>',
+          RESEND_API_KEY: 'resend-test-secret',
+        },
+      },
+    )
+
+    assert.equal(result.status, 0, result.stderr)
+    assert.doesNotMatch(`${result.stdout}${result.stderr}`, /resend-test-secret/)
+  })
+
   it('requires STARTTLS for SMTP when implicit TLS is disabled', () => {
     const result = spawnSync(
       process.execPath,
@@ -127,6 +160,8 @@ describe('inquiry request validation', () => {
         env: {
           ...process.env,
           NODE_ENV: 'production',
+          APP_ENV: 'local',
+          VERCEL_ENV: 'development',
           JWT_ACCESS_SECRET: 'test-production-secret-that-is-long-enough',
           EMAIL_PROVIDER: 'smtp',
           SMTP_HOST: 'smtp.example.test',

@@ -6,9 +6,11 @@ import authenticate from '../middlewares/authenticate.js'
 import validate from '../middlewares/validate.js'
 import AppError from '../utils/AppError.js'
 import {
+  forgotPasswordBodySchema,
   loginBodySchema,
   registerBodySchema,
   resendEmailVerificationBodySchema,
+  resetPasswordBodySchema,
   verifyEmailBodySchema,
 } from '../validators/auth.validators.js'
 
@@ -31,6 +33,8 @@ router.post('/register', authRateLimit, validate({ body: registerBodySchema }), 
 router.post('/login', authRateLimit, validate({ body: loginBodySchema }), authController.login)
 router.post('/email/verify', authRateLimit, validate({ body: verifyEmailBodySchema }), authController.verifyEmail)
 router.post('/email/resend', authRateLimit, validate({ body: resendEmailVerificationBodySchema }), authController.resendEmailVerification)
+router.post('/password/forgot', authRateLimit, validate({ body: forgotPasswordBodySchema }), authController.forgotPassword)
+router.post('/password/reset', authRateLimit, validate({ body: resetPasswordBodySchema }), authController.resetPassword)
 router.post('/refresh', authController.refresh)
 router.post('/logout', authController.logout)
 

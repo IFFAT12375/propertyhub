@@ -1,4 +1,5 @@
 import * as authService from '../services/auth.service.js'
+import * as passwordResetService from '../services/passwordReset.service.js'
 import { env } from '../config/env.js'
 
 const cookieOptions = {
@@ -62,4 +63,19 @@ export async function logout(req, res) {
   await authService.logout(req.cookies.refreshToken)
   clearRefreshCookie(res)
   res.status(200).json({ success: true, message: 'You have been signed out.' })
+}
+
+export async function forgotPassword(req, res) {
+  await passwordResetService.requestPasswordReset(req.validated.body.email)
+  res.status(200).json({
+    success: true,
+    data: { message: 'If an account exists for that email, a password reset link has been sent.' },
+  })
+}
+
+export async function resetPassword(req, res) {
+  const { token, password } = req.validated.body
+  const result = await passwordResetService.resetPassword(token, password)
+  clearRefreshCookie(res)
+  res.status(200).json({ success: true, data: result })
 }

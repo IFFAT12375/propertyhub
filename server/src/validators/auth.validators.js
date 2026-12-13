@@ -54,3 +54,12 @@ export const resendEmailVerificationBodySchema = z.object({
 export const verifyEmailBodySchema = z.object({
   token: z.string().min(32).max(128),
 }).strict()
+
+export const forgotPasswordBodySchema = z.object({
+  email: emailSchema,
+}).strict()
+
+export const resetPasswordBodySchema = z.object({
+  token: z.string().min(32).max(128),
+  password: passwordSchema,
+}).strict()

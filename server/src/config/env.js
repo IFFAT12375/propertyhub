@@ -57,6 +57,7 @@ const envSchema = z.object({
   PUBLIC_WEB_URL: z.string().url().default('http://localhost:5173'),
   INQUIRY_VERIFICATION_TTL_MINUTES: z.coerce.number().int().positive().default(45),
   EMAIL_VERIFICATION_TTL_MINUTES: z.coerce.number().int().positive().default(30),
+  PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().positive().default(30),
   EMAIL_PROVIDER: z.enum(['mock', 'console', 'resend', 'smtp'])
     .default('mock')
     .transform((provider) => provider === 'console' ? 'mock' : provider),

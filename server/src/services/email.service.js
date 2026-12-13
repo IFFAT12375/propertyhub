@@ -129,3 +129,32 @@ export async function sendAccountVerification({ email, verificationUrl }) {
   })
   return true
 }
+
+export async function sendPasswordReset({ email, resetUrl }) {
+  if (env.EMAIL_PROVIDER === 'mock') {
+    logger.info({
+      message: 'Development-only password reset link (email not sent)',
+      resetUrl,
+    })
+    return false
+  }
+
+  const messageId = await sendEmail({
+    email,
+    subject: 'Reset your PropertyHub password',
+    text: [
+      'We received a request to reset the password for your PropertyHub account.',
+      '',
+      `Use this link within ${env.PASSWORD_RESET_TTL_MINUTES} minutes to choose a new password:`,
+      resetUrl,
+      '',
+      'If you did not request a password reset, you can ignore this email. Your password will not change.',
+    ].join('\n'),
+  })
+
+  logger.info({
+    message: 'Password reset email sent',
+    messageId,
+  })
+  return true
+}

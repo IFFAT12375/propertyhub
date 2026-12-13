@@ -62,6 +62,7 @@ export const baseApi = createApi({
     'CurrentUser',
     'Favorites',
     'MyInquiries',
+    'Notifications',
     'Preferences',
     'Properties',
     'Recommendations',

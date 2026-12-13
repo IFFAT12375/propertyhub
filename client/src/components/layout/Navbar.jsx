@@ -3,6 +3,7 @@ import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import Button from '../common/Button.jsx'
+import NotificationBell from './NotificationBell.jsx'
 import { useLogoutMutation } from '../../services/api/authApi.js'
 import { apiErrorMessage } from '../../utils/apiErrors.js'
 import { getAccountTypeLabel, getNavigationLinks } from '../../utils/navigation.js'
@@ -54,6 +55,7 @@ export default function Navbar() {
           <div className="navbar__actions">
             {user ? (
               <>
+                <NotificationBell onNavigate={closeMenu} />
                 <Link
                   className="navbar__account"
                   to={user.role === 'admin'

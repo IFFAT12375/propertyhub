@@ -26,6 +26,8 @@ async function baseQueryWithReauth(args, api, extraOptions) {
     'logout',
     'verifyEmail',
     'resendEmailVerification',
+    'forgotPassword',
+    'resetPassword',
   ].includes(api.endpoint)
   if (result.error?.status !== 401 || skipRefresh || !api.getState().auth.accessToken) {
     return result

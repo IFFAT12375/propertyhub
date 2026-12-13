@@ -72,6 +72,7 @@ export default function Login() {
 
   const registered = location.state?.registered === true
   const emailVerified = location.state?.emailVerified === true
+  const passwordReset = location.state?.passwordReset === true
   const emailUnverified = errorCode === 'EMAIL_NOT_VERIFIED'
 
   return (
@@ -101,6 +102,11 @@ export default function Login() {
         {emailVerified && !error && (
           <div className="success-message" role="status">
             Your email is verified. Log in to continue.
+          </div>
+        )}
+        {passwordReset && !error && (
+          <div className="success-message" role="status">
+            Your password was updated and you were signed out of all devices. Log in with your new password.
           </div>
         )}
         {!initialized && (
@@ -141,6 +147,7 @@ export default function Login() {
             onChange={handleChange}
             required
           />
+          <Link className="auth-form__forgot" to="/forgot-password">Forgot password?</Link>
           <Button type="submit" className="auth-form__submit" disabled={isLoading || !initialized}>
             {isLoading ? 'Logging in…' : 'Log in'} <ArrowRight size={17} />
           </Button>

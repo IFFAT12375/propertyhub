@@ -747,6 +747,18 @@
   color: var(--color-primary);
 }
 
+.auth-form__forgot {
+  justify-self: end;
+  margin-top: calc(var(--space-2) * -1);
+  color: var(--color-primary);
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+
+.auth-form__forgot:hover {
+  text-decoration: underline;
+}
+
 .auth-card__switch {
   margin: var(--space-5) 0 0;
   color: var(--color-text-muted);

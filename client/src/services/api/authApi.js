@@ -27,6 +27,14 @@ export const authApi = baseApi.injectEndpoints({
       query: (body) => ({ url: 'auth/email/resend', method: 'POST', body }),
       transformResponse: (response) => response.data,
     }),
+    forgotPassword: builder.mutation({
+      query: (body) => ({ url: 'auth/password/forgot', method: 'POST', body }),
+      transformResponse: (response) => response.data,
+    }),
+    resetPassword: builder.mutation({
+      query: (body) => ({ url: 'auth/password/reset', method: 'POST', body }),
+      transformResponse: (response) => response.data,
+    }),
     refreshSession: builder.mutation({
       query: () => ({ url: 'auth/refresh', method: 'POST' }),
       transformResponse: (response) => response.data,
@@ -82,12 +90,14 @@ export const authApi = baseApi.injectEndpoints({
 })
 
 export const {
+  useForgotPasswordMutation,
   useLazyGetCurrentUserQuery,
   useLoginMutation,
   useLogoutMutation,
   useResendEmailVerificationMutation,
   useRefreshSessionMutation,
   useRegisterMutation,
+  useResetPasswordMutation,
   useVerifyEmailMutation,
   useUpdateProfileMutation,
 } = authApi

@@ -72,6 +72,10 @@ const envSchema = z.object({
   GROQ_API_KEY: z.string().trim().default(''),
   GROQ_MODEL: z.string().trim().min(1).default('openai/gpt-oss-20b'),
   AI_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(20),
+  // Public OpenStreetMap Overpass servers for nearby places, tried in order.
+  OVERPASS_URLS: z.string().trim().default(
+    'https://overpass-api.de/api/interpreter,https://maps.mail.ru/osm/tools/overpass/api/interpreter,https://overpass.kumi.systems/api/interpreter',
+  ).transform((value) => value.split(',').map((url) => url.trim()).filter(Boolean)),
 })
 
 const parsedEnv = envSchema

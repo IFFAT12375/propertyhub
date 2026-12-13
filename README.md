@@ -1,252 +1,192 @@
+<div align="center">
+
 # PropertyHub
 
-PropertyHub is a Lahore-focused real estate marketplace for discovering, listing, moderating, and inquiring about residential and commercial properties.
+**Search, compare, and contact sellers for property in Lahore, with map search, nearby amenities, an AI assistant, personalised matches, and price-drop alerts.**
 
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-propertyhub-blush.vercel.app-174A3A)](https://propertyhub-blush.vercel.app/)
-[![React](https://img.shields.io/badge/React-19-61DAFB)](https://react.dev/)
-[![Express](https://img.shields.io/badge/Express-5-000000)](https://expressjs.com/)
-[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248)](https://mongoosejs.com/)
-[![Node.js](https://img.shields.io/badge/Node.js-20.19+-339933)](https://nodejs.org/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-propertyhub--blush.vercel.app-0B6E4F)](https://propertyhub-blush.vercel.app/)
+[![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=white)](https://react.dev/)
+[![Express](https://img.shields.io/badge/Express-5-000000?logo=express&logoColor=white)](https://expressjs.com/)
+[![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose%209-47A248?logo=mongodb&logoColor=white)](https://mongoosejs.com/)
+[![Leaflet](https://img.shields.io/badge/Maps-Leaflet%20%2B%20OpenStreetMap-199900?logo=leaflet&logoColor=white)](https://leafletjs.com/)
+[![Groq](https://img.shields.io/badge/AI-Groq-F55036)](https://groq.com/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue)](./LICENSE)
 
-**Quick links:** [Live Demo](https://propertyhub-blush.vercel.app/) | [Documentation](./docs/DEPLOYMENT.md) | [Report Bug](https://github.com/IFFAT12375/propertyhub/issues/new) | [Request Feature](https://github.com/IFFAT12375/propertyhub/issues/new)
+[Live Demo](https://propertyhub-blush.vercel.app/) · [Frontend Guide](./client/README.md) · [API Guide](./server/README.md) · [Deployment](./docs/DEPLOYMENT.md) · [Report a Bug](https://github.com/IFFAT12375/propertyhub/issues/new)
 
-## 2. Screenshots / Demo
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-propertyhub-blush.vercel.app-174A3A)](https://propertyhub-blush.vercel.app/)
+![PropertyHub home page](./docs/screenshots/home.jpg)
 
-## 3. The Problem and the Solution
+</div>
 
-**Problem:** Property seekers in Lahore often need to compare fragmented listings without knowing whether a property is available or has passed moderation. Property owners and agents also need one place to publish listings, manage availability, and respond to interested buyers or tenants.
+## Table of Contents
 
-**Solution:** PropertyHub provides public search and detail pages, role-based seller and administrator dashboards, favorites, verified inquiries, seller applications, listing moderation, and account management. It separates browsing from publishing while keeping listing status and contact visibility visible.
+1. [Overview](#overview)
+2. [Highlights](#highlights)
+3. [Screenshots](#screenshots)
+4. [Features](#features)
+5. [Tech Stack](#tech-stack)
+6. [Architecture](#architecture)
+7. [Getting Started](#getting-started)
+8. [Usage Walkthrough](#usage-walkthrough)
+9. [Testing](#testing)
+10. [Deployment](#deployment)
+11. [Requirements](#requirements)
+12. [Roadmap](#roadmap)
+13. [Contributing](#contributing)
+14. [License](#license)
+15. [Author](#author)
 
-**Motivation:** PropertyHub was built as a practical software engineering project rather than a feature exercise. It brought product discovery, system design, full-stack implementation, testing, deployment, and product ownership together in one real estate marketplace, with an emphasis on dependable workflows and maintainable architecture.
+## Overview
 
-## 4. Key Features
+**The problem.** People looking for property in Lahore compare scattered listings with no way of knowing whether a listing is genuine, still available, or anywhere near a school, hospital, or bus route. Owners and agents, meanwhile, need one place to publish listings, keep them current, and respond to serious buyers.
 
-- Browse approved, available properties for sale or rent across predefined Lahore areas.
-- Filter listings by area, category, type, purpose, price, and bedrooms, sort by newest or price, and switch between a list and a **map view** with price pins.
-- See every listing's location on an **interactive OpenStreetMap street map** (Leaflet), with nearby schools, hospitals, markets, transport, mosques, and parks and their walking distances.
-- Sellers can drop an exact map pin on their listing; listings without one appear near their area's centre.
-- Register and log in with a short-lived access token and HttpOnly refresh-token cookie.
-- Verify email before accessing protected account features; public property browsing remains open.
-- Reset a forgotten password through a single-use emailed link that signs the account out of every device.
-- Reject duplicate registrations: each email address and phone number can belong to only one account.
-- Ask the **AI Property Assistant** real estate questions by typing or speaking, with answers grounded in real listings.
-- Get **AI property matches** ranked by budget, location, type, requirements, search history, and saved properties.
-- Receive **smart notifications** for new matching properties, price drops, saved-listing changes, and inquiry updates.
-- Save and remove favorite properties for authenticated accounts.
-- Choose a user or seller signup path; seller applications are reviewed before listing tools are granted.
-- Create, edit, archive, and update the availability of seller-owned listings.
-- Upload 1-10 JPG, PNG, or WebP property images, with file signature and size validation.
-- Moderate seller applications and property listings through administrator-only workflows.
-- Suspend or reactivate seller accounts and review listing/users as an administrator.
-- Submit guest or authenticated inquiries, verify guest email links, and manage seller follow-up statuses.
+**The solution.** PropertyHub is a full-stack MERN marketplace where every listing is reviewed by an administrator before it goes live. Buyers search on a list or a street map, see what is around each property, ask an AI assistant about prices and paperwork, and get alerts when a saved listing drops in price. Sellers apply for an account, manage their listings and inquiries from a dashboard, and pin each property on the map.
 
-### Account Security and Recovery
+**Why it was built.** PropertyHub is a practical software engineering project that brings product discovery, system design, full-stack implementation, testing, deployment, and product ownership together, with an emphasis on dependable workflows and maintainable architecture.
 
-**Email verification**
+## Highlights
 
-1. After registration, PropertyHub emails a verification link to the new account.
-2. Until the link is opened, login and protected routes respond with `403 EMAIL_NOT_VERIFIED`. Public browsing still works.
-3. If an unverified user logs in with the correct password, a fresh link is sent automatically, at most once per minute, and the login page tells them to check their inbox. A **Resend verification email** button is also available.
-4. Opening the link and confirming on `/verify-email` verifies the account and redirects to login with the email prefilled.
-5. Administrator accounts are exempt. Accounts created before verification was introduced are treated as verified.
+| | |
+|---|---|
+| **Map search** | Price-tag pins on an OpenStreetMap street map, linked to the result list |
+| **Nearby amenities** | Schools, hospitals, markets, transport, mosques, and parks within 2 km, with walking times |
+| **AI property assistant** | Ask by typing or speaking, in English or Urdu; answers use real listings |
+| **Personalised matching** | Every listing scored 0–100 against your budget, areas, type, and must-haves |
+| **Smart notifications** | New matches, price drops, saved-listing changes, and inquiry updates |
+| **Moderated marketplace** | Seller applications and every listing are approved by an administrator |
+| **Secure accounts** | Email verification, password reset, rotating refresh sessions, unique email and phone |
+| **Tested API** | 100 automated backend tests with the Node.js test runner and Supertest |
 
-**Forgot password**
+## Screenshots
 
-1. The login page links to `/forgot-password`, where the user enters their account email.
-2. The API always returns the same message, *"If an account exists for that email, a password reset link has been sent."*, so the form cannot be used to discover registered emails. Suspended accounts receive no link, and a new link can be requested at most once per minute.
-3. The emailed link opens `/reset-password?token=…`. It expires after `PASSWORD_RESET_TTL_MINUTES` (default 30) and works only once.
-4. After the user chooses a new password (8–72 characters, entered twice), every existing session is revoked, an unverified email becomes verified, and the user is redirected to login.
+| Map search | Property page |
+|---|---|
+| ![Map search with price pins next to the result list](./docs/screenshots/map-search.jpg) | ![Property page with gallery, key facts, and contact card](./docs/screenshots/property-details.jpg) |
 
-**Unique email and phone**
+| Search results | |
+|---|---|
+| ![Search results with the sticky filter bar](./docs/screenshots/search-list.jpg) | |
 
-- Registration is rejected with `409 EMAIL_ALREADY_REGISTERED` or `409 PHONE_ALREADY_REGISTERED` when either value already belongs to an account. Profile phone changes are checked the same way.
-- Phone numbers are stored without spaces, dashes, dots, or brackets, so `+92 300-000 0000` and `+923000000000` count as the same number. Phone stays optional for buyers.
-- MongoDB unique indexes on `email` and on non-empty `phone` values back up the checks if two registrations arrive at the same moment.
+## Features
 
-**Authentication endpoints** (base path `/api/v1/auth`, all rate limited)
+### For buyers and tenants
 
-| Method | Path | Purpose |
+- **Search** approved, available listings across 11 Lahore areas, with a sticky filter bar for buy or rent, area, type, price range, and bedrooms. Filters apply instantly and are kept in the URL, so every search can be shared or bookmarked.
+- **Sort** by newest or price, page through results, or switch to the **map view**.
+- **Property pages** with a photo gallery, key facts, an overview table, a location and nearby section, and a contact card that stays on screen while scrolling.
+- **Inquiries** from guests (confirmed by an emailed link) or signed-in users, with the inquiry status visible under **My inquiries**.
+- **Favorites**, a personalised **For you** page, and a notification bell.
+
+### Interactive maps
+
+- **Map search** (`/properties?view=map`) pins every matching listing as a price tag. Hovering a card highlights its pin, and clicking a pin opens a preview card. Up to 300 listings are pinned at once.
+- **Nearby places** on every property page: schools, hospitals and clinics, supermarkets and markets, bus stops and stations, mosques, and parks within 2 km, with distance and estimated walking time. A **Get directions** link opens Google Maps.
+- **Seller pins**: sellers click the map, drag the pin, or use their device's location. Pins must be inside Lahore. Listings without a pin appear near their area's centre and are labelled as approximate.
+- Tiles and place data come from [OpenStreetMap](https://www.openstreetmap.org/copyright). Nearby places are fetched through the API and cached in MongoDB for 7 days, with older results kept for 90 days as a fallback. If the API cannot reach Overpass, the browser queries it directly.
+
+### AI property assistant
+
+- A floating **Ask AI** chat answers questions about buying, renting, and selling in Lahore: prices, transfer fees, fard and intiqal, NOCs, rent agreements, tenant problems, and warning signs of fraud.
+- When a question mentions an area, a property type, buying or renting, or a budget, the API finds up to five matching listings and gives only those to the model. They appear as clickable cards, and the assistant never invents listings.
+- **Voice**: dictate questions with the microphone (English or Urdu) and have replies read aloud. This uses the browser's built-in speech features (Chrome, Edge, and Safari); audio never reaches PropertyHub.
+- Built for a free API tier: low reasoning effort, short replies, the last 10 messages of context, and 20 messages per visitor per window. Without `GROQ_API_KEY` the assistant is unavailable and everything else keeps working.
+
+### Personalised matching
+
+- Buyers save preferences on **For you**: buy or rent, areas, property types, budget, minimum bedrooms, and requirements such as *"corner, solar, near park"*.
+- Searches made while signed in (the last 20, kept for 180 days) and saved favorites also count.
+- Each listing is scored out of 100: area 30, budget 25 (partial credit within 15%), type 20, buy or rent 15, bedrooms 10, and requirement keywords up to 10. Results show the score and the reasons behind it.
+
+### Smart notifications
+
+| Alert | Sent when | Received by |
 |---|---|---|
-| `POST` | `/register` | Create an account and send a verification email |
-| `POST` | `/login` | Start a session; sends a new verification link to unverified accounts |
-| `POST` | `/email/verify` | Verify an account with `{ token }` |
-| `POST` | `/email/resend` | Request a new verification link with `{ email }` |
-| `POST` | `/password/forgot` | Request a password reset link with `{ email }` |
-| `POST` | `/password/reset` | Set a new password with `{ token, password }` |
-| `POST` | `/refresh` | Rotate the refresh token and issue a new access token |
-| `POST` | `/logout` | Revoke the current session |
-
-All verification and reset tokens are 256-bit random values. Only their SHA-256 hashes are stored, and expired records are removed automatically by MongoDB TTL indexes.
-
-### Interactive Maps
-
-- **Map search** (`/properties?view=map`): every listing that matches the filters is shown as a price tag on a Leaflet street map next to the results. Hovering a card highlights its pin, and clicking a pin opens a preview card. Up to 300 listings are pinned at once.
-- **Nearby places** on each property page: schools, hospitals and clinics, supermarkets and markets, bus stops and stations, mosques, and parks within 2 km, with straight-line distance and an estimated walking time. Clicking a place flies the map to it. A **Get directions** link opens Google Maps.
-- **Location pins**: sellers can click the map, drag the pin, or use their device location when adding or editing a listing. Pins must be inside Lahore. Listings without a pin are placed near their area's centre and labelled as approximate.
-- Map tiles and place data come from [OpenStreetMap](https://www.openstreetmap.org/copyright). Nearby places are fetched from public Overpass servers through the API and cached in MongoDB for 7 days, with older results kept for 90 days as a fallback. If the API cannot reach Overpass, the browser queries it directly.
-
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| `GET` | `/properties/map` | Public | Light map pins for every listing matching the filters (no pagination) |
-| `GET` | `/properties/stats` | Public | Listing counts by area, type, and purpose for the home page |
-| `GET` | `/places/nearby?lat=&lng=` | Public, rate limited | Nearby places around a point in Lahore |
-
-`GET /properties` also accepts `sort` (`newest`, `price_asc`, `price_desc`) and `minBedrooms`. Property create and update accept optional `latitude` and `longitude` (send both empty to remove a pin).
-
-### Sample Listings
-
-A fresh database has no public listings. To fill a development database with 18 approved sample listings across Lahore, with photos and map pins:
-
-```sh
-npm --prefix server run seed:demo            # create or refresh the sample listings
-npm --prefix server run seed:demo -- --remove   # delete them and the sample seller
-```
-
-The listings belong to a seller named *PropertyHub Sample Listings* that nobody can sign in to. The script refuses to run against production unless `--allow-production` is passed. Photos in `server/src/scripts/seed-images` are from [Unsplash](https://unsplash.com/license).
-
-### AI Assistant, Property Matching, and Notifications
-
-**AI Property Assistant**
-
-- A floating **Ask AI** button on every page opens a chat assistant for real estate questions: buying, renting, and selling in Lahore, comparing areas and budgets, property issues (tenant disputes, maintenance, possession delays, fraud warning signs), and general guidance on documents such as fard, registry, intiqal, NOC, and LDA approval.
-- When a question mentions an area, property type, rent or sale, or a budget (for example *"apartment for rent in Gulberg under 80k"* or *"house in Bahria for 2.5 crore"*), the API looks up up to five matching approved listings and gives them to the model. The assistant may recommend only those real listings and shows them as clickable cards. It never invents listings.
-- **Voice:** the microphone button dictates questions with the browser's built-in speech recognition (Chrome, Edge, and Safari; English or Urdu). The speaker button reads replies aloud. Audio stays in the browser and is never sent to PropertyHub.
-- Replies follow the user's language: English, Urdu script, or Roman Urdu.
-- Powered by the [Groq](https://console.groq.com) free tier. The default model is `openai/gpt-oss-20b` with low reasoning effort and capped reply length. Conversations are limited to the last 10 messages, and each visitor can send `AI_RATE_LIMIT_MAX` messages per rate-limit window (default 20 per 15 minutes). The API key stays on the server.
-- If `GROQ_API_KEY` is empty, the assistant returns `503 AI_ASSISTANT_UNAVAILABLE` and every other feature keeps working.
-
-**AI Property Matching** (`/recommendations`, shown as **For you** in the navigation)
-
-- Signed-in users can save preferences: buy or rent, preferred areas, property types, budget range, minimum bedrooms, and free-text requirements such as *"corner, solar, near park"*.
-- PropertyHub also learns from behaviour. Searches made while signed in are stored (the last 20 per user, removed after 180 days), and saved favorites count as signals too.
-- Each available listing is scored from 0 to 100: area (30), type (20), budget fit (25, partial credit within 15%), buy/rent match (15), bedrooms (10), and requirement keywords (up to 10). Results show the match percentage and the reasons, for example *"In your preferred area, Gulberg"* or *"PKR 3.5 crore fits your budget"*.
-- New users without any signals see the newest listings until they save preferences, search, or favorite something.
-
-**Smart Notifications** (bell icon in the navigation)
-
-| Alert | When it is sent | Who receives it |
-|---|---|---|
-| New matching property | An administrator approves a listing that fits saved preferences (sent once per listing) | Users with alerts turned on |
-| Price drop | A seller lowers the price and the edited listing is approved again | Everyone who saved the listing |
+| New matching property | An administrator approves a listing that fits saved preferences (once per listing) | Users with alerts on |
+| Price drop | A seller lowers the price and the edit is approved | Everyone who saved the listing |
 | Saved listing update | A saved listing is sold, rented, deactivated, or available again | Everyone who saved the listing |
 | Inquiry update | A seller marks an inquiry as contacted, closed, or reopened | The signed-in user who sent it |
-| New inquiry | A verified inquiry arrives on a listing | The listing's seller |
+| New inquiry | A verified inquiry arrives | The listing's seller |
 
-- The bell shows an unread count, refreshes every minute while the tab is active, and opens the related page when a notification is clicked. Users can mark one or all notifications as read.
-- Users can also turn on **email alerts** in their preferences to receive new-match and price-drop alerts by email (up to 50 emails per event).
-- Notifications are deleted automatically after 90 days. Sending a notification never blocks or fails the action that triggered it; failures are only logged.
+The bell refreshes every minute. Users can opt in to email alerts for new matches and price drops. Notifications are deleted after 90 days, and a failed notification never blocks the action that triggered it.
 
-**AI and notification endpoints** (base path `/api/v1`)
+### For sellers
 
-| Method | Path | Access | Purpose |
-|---|---|---|---|
-| `POST` | `/ai/chat` | Public, rate limited | Ask the assistant with `{ messages: [{ role, content }] }` |
-| `GET` | `/recommendations` | Signed in | Ranked matches with `matchScore` and `reasons` |
-| `GET` | `/recommendations/preferences` | Signed in | Read saved preferences |
-| `PATCH` | `/recommendations/preferences` | Signed in | Update preferences and alert settings |
-| `GET` | `/notifications` | Signed in | List notifications with `unreadCount` (`?unreadOnly=true` supported) |
-| `PATCH` | `/notifications/:id/read` | Signed in | Mark one notification as read |
-| `PATCH` | `/notifications/read-all` | Signed in | Mark all notifications as read |
+- Choose **Seller** at sign-up and track the application until an administrator approves it.
+- Create, edit, archive, and change the availability of listings, with 1–10 JPG, PNG, or WebP photos (checked by file signature and size) and an optional exact map pin.
+- Decide whether the account phone number is shown publicly.
+- Read verified inquiries and track follow-up as new, contacted, or closed.
 
-## 5. Tech Stack
+### For administrators
+
+- Approve or reject seller applications and listings, with a reason for each rejection.
+- Suspend or reactivate accounts. Suspended sellers' listings disappear from public search.
+
+### Accounts and security
+
+- **Email verification** is required for every account except administrators. An unverified user who logs in with the correct password is sent a fresh link automatically (at most once a minute).
+- **Forgot password**: a single-use emailed link that expires after 30 minutes by default. Using it signs the account out of every device. The request form gives the same reply for unknown emails, so it cannot be used to find accounts.
+- **One account per email and phone number**, enforced by checks and MongoDB unique indexes. Phone numbers are normalised, so `+92 300-000 0000` and `+923000000000` count as the same.
+- Short-lived JWT access tokens, rotating HttpOnly refresh cookies, bcrypt password hashes, SHA-256-hashed one-time tokens, Zod validation, Helmet, a CORS allowlist, and rate limits on authentication, inquiries, AI, and map lookups.
+
+## Tech Stack
 
 | Layer | Technology |
 |---|---|
-| Frontend | React 19, Vite 8, Redux Toolkit, RTK Query, React Router 7, Leaflet and React Leaflet |
-| Maps | OpenStreetMap tiles, Overpass API for nearby places |
-| Backend | Node.js, Express 5 |
-| Database | MongoDB, Mongoose 9 |
-| Authentication | bcryptjs, JSON Web Tokens, HttpOnly refresh cookie |
-| Email and verification | Resend, local/preview mock email, optional SMTP |
+| Frontend | React 19, Vite 8, Redux Toolkit, RTK Query, React Router 7, Lucide icons |
+| Maps | Leaflet, React Leaflet, OpenStreetMap tiles, Overpass API |
+| Backend | Node.js 20.19+, Express 5 |
+| Database | MongoDB with Mongoose 9 (TTL indexes for tokens, caches, and notifications) |
 | AI | Groq API (`openai/gpt-oss-20b`), browser Web Speech API for voice |
-| Validation and Security | Zod, Helmet, CORS allowlist, express-rate-limit |
-| DevOps/Hosting | Vercel for separate frontend and backend projects |
-| Testing/Tooling | Node.js test runner, Supertest, ESLint |
+| Authentication | JSON Web Tokens, HttpOnly refresh cookies, bcryptjs |
+| Email | Nodemailer over SMTP (for example Gmail), Resend, or a mock logger for development |
+| Validation and security | Zod, Helmet, CORS allowlist, express-rate-limit |
+| Testing and tooling | Node.js test runner, Supertest, ESLint |
+| Hosting | Vercel (separate frontend and API projects), MongoDB Atlas |
 
-## 6. Requirements
-
-### Functional Requirements
-
-- **FR-1:** Visitors can browse, search, filter, and open public property details.
-- **FR-2:** Users can register, log in, refresh an authenticated session, log out, and update a profile.
-- **FR-3:** Registered users can save and remove favorite properties.
-- **FR-4:** Guests and registered users can submit inquiries; guest inquiries require verification.
-- **FR-5:** Applicants can choose Seller during registration and track administrator review.
-- **FR-6:** Approved sellers can create, edit, archive, or update the availability of their listings.
-- **FR-7:** Sellers can control whether their account phone number appears publicly.
-- **FR-8:** Administrators can approve or reject seller applications and property listings.
-- **FR-9:** Administrators can list users and suspend or reactivate accounts.
-- **FR-10:** Sellers can view and update the follow-up status of verified inquiries.
-- **FR-11:** New password accounts must verify email before accessing protected account features; public browsing remains available. Administrators are exempt.
-- **FR-12:** Users who forget their password can request an emailed reset link and choose a new password.
-- **FR-13:** Each email address and phone number can be registered to only one account.
-
-### Non-Functional Requirements
-
-- **NFR-1:** Passwords are hashed with bcrypt before storage.
-- **NFR-2:** Protected endpoints enforce JWT authentication and role authorization.
-- **NFR-3:** Request bodies and route parameters use Zod validation with structured API errors.
-- **NFR-4:** Authentication and inquiry routes use configurable rate limits.
-- **NFR-5:** Property search supports pagination and server-side filters.
-- **NFR-6:** The interface uses responsive CSS for desktop and mobile layouts.
-- **NFR-7:** Uploaded image type, signature, count, and size are validated.
-- **NFR-8:** API health and database readiness endpoints support monitoring.
-- **NFR-9:** Accessibility beyond semantic markup is `(planned)`.
-- **NFR-10:** Automated browser end-to-end coverage is `(planned)`.
-- **NFR-11:** Durable object storage and a shared serverless rate-limit store are `(planned)`.
-- **NFR-12:** Dynamic listing metadata and server-rendered SEO content are `(planned)`.
-- **NFR-13:** Email verification links expire, are single-use, and are stored as token hashes.
-- **NFR-14:** Password reset links expire, are single-use, are stored as token hashes, and revoke all sessions when used.
-- **NFR-15:** Password reset requests return the same response for registered and unknown emails to prevent account enumeration.
-
-## 7. Architecture / Project Structure
-
-The React client communicates with the Express API through RTK Query. MongoDB stores users, authentication sessions, properties, favorites, applications, and inquiries. Express middleware handles validation, authentication, authorization, uploads, CORS, rate limiting, logging, and structured errors.
-
-```text
-.
-├── client/
-│   ├── src/
-│   │   ├── components/     # Shared layout and property UI
-│   │   ├── features/       # Authentication Redux state
-│   │   ├── pages/          # Public, seller, and administrator pages
-│   │   ├── routes/         # React Router and protected routes
-│   │   └── services/api/   # RTK Query API endpoints
-│   ├── public/             # robots.txt and sitemap.xml
-│   └── vercel.json         # SPA route rewrites
-├── server/
-│   ├── src/
-│   │   ├── controllers/    # HTTP request handlers
-│   │   ├── middlewares/    # Auth, validation, uploads, errors
-│   │   ├── models/         # Mongoose schemas
-│   │   ├── routes/         # Versioned Express routes
-│   │   ├── services/       # Database and business logic
-│   │   ├── tests/          # Node test runner and Supertest tests
-│   │   └── validators/     # Zod request schemas
-│   └── uploads/            # Local development image storage
-└── docs/                   # Product, testing, and deployment notes
-```
+## Architecture
 
 ```mermaid
 flowchart LR
-  Browser["React browser app"] -->|HTTP + JWT cookie| API["Express API"]
+  Browser["React app<br/>(RTK Query, Leaflet)"] -->|REST + HttpOnly cookie| API["Express API"]
+  Browser -->|map tiles| OSM["OpenStreetMap tiles"]
+  Browser -.->|fallback| Overpass
   API --> MongoDB[(MongoDB)]
-  API --> Email["Resend, SMTP, or mock email"]
-  API --> Groq["Groq AI API"]
-  API --> Uploads["Local uploads or future object storage"]
+  API --> Email["SMTP / Resend / mock"]
+  API --> Groq["Groq AI"]
+  API --> Overpass["Overpass API<br/>(nearby places)"]
+  API --> Uploads["Image storage"]
 ```
 
-## 8. Getting Started
+```text
+.
+├── client/                 # React + Vite frontend (see client/README.md)
+│   └── src/
+│       ├── components/     # Layout, property cards, maps, AI chat
+│       ├── pages/          # Public, buyer, seller, and admin pages
+│       ├── services/api/   # RTK Query endpoints
+│       ├── styles/         # Design tokens and page styles
+│       └── utils/          # Formatting, geo, navigation helpers
+├── server/                 # Express + MongoDB API (see server/README.md)
+│   └── src/
+│       ├── routes/         # Versioned routes under /api/v1
+│       ├── controllers/    # HTTP handlers
+│       ├── services/       # Business logic
+│       ├── models/         # Mongoose schemas
+│       ├── validators/     # Zod request schemas
+│       ├── middlewares/    # Auth, validation, uploads, errors
+│       ├── scripts/        # Admin bootstrap and sample listings
+│       └── tests/          # Node test runner + Supertest
+└── docs/                   # PRD, use cases, testing plan, deployment, screenshots
+```
+
+## Getting Started
 
 ### Prerequisites
 
-- Node.js 20.19 or newer
-- npm
-- MongoDB local instance or MongoDB Atlas
+- Node.js 20.19 or newer, and npm
+- MongoDB running locally, or a MongoDB Atlas connection string
 
-### Clone & install
+### Install
 
 ```sh
 git clone https://github.com/IFFAT12375/propertyhub.git
@@ -255,201 +195,145 @@ npm --prefix server install
 npm --prefix client install
 ```
 
-### Configuration
-
-Copy both example files before starting:
+### Configure
 
 ```sh
 test -e server/.env || cp server/.env.example server/.env
 test -e client/.env || cp client/.env.example client/.env
 ```
 
-Frontend environment variables:
+The examples work locally as they are. Email links are printed to the API log, and the AI assistant stays off until you add a key. The settings you are most likely to change:
 
-| Variable | Local example | Purpose |
+| Variable | Where | Purpose |
 |---|---|---|
-| `VITE_API_BASE_URL` | `http://localhost:5000/api/v1` | Base URL used by RTK Query |
+| `VITE_API_BASE_URL` | client | API root, for example `http://localhost:5000/api/v1` |
+| `MONGO_URI` | server | MongoDB connection string |
+| `CORS_ORIGINS` | server | Exact frontend origins, for example `http://localhost:5173` |
+| `JWT_ACCESS_SECRET` | server | At least 32 random characters |
+| `EMAIL_PROVIDER` | server | `mock` locally; `smtp` or `resend` to send real email |
+| `GROQ_API_KEY` | server | Turns on the AI assistant ([free key](https://console.groq.com/keys)) |
 
-Server environment variables:
-
-| Variable | Purpose |
-|---|---|
-| `NODE_ENV` | Runtime mode: development, test, or production |
-| `APP_ENV` | Deployment context: `local`, `preview`, or `production`; must match Vercel's `VERCEL_ENV` |
-| `PORT` | Local HTTP port |
-| `MONGO_URI` | MongoDB connection URI |
-| `CORS_ORIGINS` | Comma-separated exact browser origins |
-| `LOG_LEVEL` | Winston log level |
-| `RATE_LIMIT_WINDOW_MS` | Shared rate-limit window in milliseconds |
-| `RATE_LIMIT_MAX` | General request limit |
-| `AUTH_RATE_LIMIT_MAX` | Login and registration request limit |
-| `INQUIRY_RATE_LIMIT_MAX` | Inquiry request limit |
-| `JSON_BODY_LIMIT` | Maximum JSON body size |
-| `JWT_ACCESS_SECRET` | At least 32-character access-token signing secret |
-| `ACCESS_TOKEN_TTL` | Access-token lifetime, such as `15m` |
-| `REFRESH_TOKEN_TTL_DAYS` | Refresh-session lifetime in days |
-| `PUBLIC_API_URL` | Public API origin used to build image URLs |
-| `PUBLIC_WEB_URL` | Public frontend origin |
-| `INQUIRY_VERIFICATION_TTL_MINUTES` | Guest inquiry verification lifetime |
-| `EMAIL_VERIFICATION_TTL_MINUTES` | Account email verification link lifetime |
-| `PASSWORD_RESET_TTL_MINUTES` | Password reset link lifetime (default 30) |
-| `EMAIL_PROVIDER` | `mock` for local/preview or `resend`/`smtp` for delivery |
-| `EMAIL_FROM` | Verified sender name and address for Resend or SMTP |
-| `RESEND_API_KEY` | Server-only Resend API key when `EMAIL_PROVIDER=resend` |
-| `SMTP_HOST` | SMTP server host |
-| `SMTP_PORT` | SMTP server port |
-| `SMTP_SECURE` | Use implicit TLS |
-| `SMTP_USER` | SMTP username |
-| `SMTP_PASSWORD` | SMTP password |
-| `UPLOAD_DIR` | Published local upload directory |
-| `GROQ_API_KEY` | Server-only Groq API key for the AI assistant; leave empty to disable it |
-| `GROQ_MODEL` | Groq model ID (default `openai/gpt-oss-20b`) |
-| `AI_RATE_LIMIT_MAX` | AI messages allowed per visitor per rate-limit window (default 20) |
-| `OVERPASS_URLS` | Optional comma-separated Overpass endpoints for nearby places, tried in order (public servers by default) |
-
-For local development, the example uses `EMAIL_PROVIDER=mock`, which prints account verification, password reset, and inquiry verification links to the API log instead of sending email. To send real email, use either:
-
-- **Gmail SMTP** (no domain required): `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER` set to your Gmail address, `SMTP_PASSWORD` set to a Google [app password](https://myaccount.google.com/apppasswords), and `EMAIL_FROM` using the same Gmail address.
-- **Resend** (requires a domain you own, verified in Resend): `EMAIL_PROVIDER=resend`, `EMAIL_FROM` on that domain, and the server-only `RESEND_API_KEY`.
-
-Verification and reset links are built from `PUBLIC_WEB_URL`, so it must be the frontend origin users open. Production requires Resend or SMTP; mock email is rejected. Configure separate credentials for Local, Preview, and Production in their respective environment settings.
-
-The optional admin bootstrap also reads `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and `ADMIN_PASSWORD`. It is blocked in test and production modes.
-
-Never commit real values from `.env` files. Never place SMTP passwords, JWT secrets, database credentials, or admin credentials in `VITE_*` variables.
+Every variable is described in the [API guide](./server/README.md#environment-variables) and the [frontend guide](./client/README.md#environment). Never commit `.env` files, and never put secrets in `VITE_*` variables.
 
 ### Run
 
-Start MongoDB, then run the API and client in separate terminals:
-
 ```sh
-npm --prefix server run dev
-npm --prefix client run dev
+npm --prefix server run dev      # API on http://localhost:5000
+npm --prefix client run dev      # App on http://localhost:5173
 ```
 
-The default client is `http://localhost:5173` and the default API is `http://localhost:5000`.
-
-Production-style local API start:
+### Add sample data and an administrator
 
 ```sh
-npm --prefix server start
-npm --prefix client run build
-npm --prefix client run preview
+npm --prefix server run seed:demo       # 18 approved listings with photos and map pins
+npm --prefix server run create-admin    # development only; reads ADMIN_* variables
 ```
 
-The Vite preview command is only a local preview of the built frontend; use the deployment configuration for the production environment.
+Remove the sample listings any time with `npm --prefix server run seed:demo -- --remove`.
 
-### Test
+## Usage Walkthrough
+
+1. Open `http://localhost:5173` (or the [live demo](https://propertyhub-blush.vercel.app/)) and search from the home page.
+2. On the results page, change filters and sorting, then switch to **Map** to browse by location.
+3. Open a property to see its gallery, details, and what is nearby, then send an inquiry.
+4. Click **Ask AI** and ask something like *"Is 2 crore enough for a 10 marla house in Johar Town?"*, or use the microphone.
+5. Register as a buyer, verify your email from the link in the API log, and set your preferences on **For you**.
+6. Register a second account as a seller. As the administrator, approve the application, then add a listing with a map pin as the seller.
+7. Approve the listing as the administrator and watch the buyer's bell show a new-match alert. Lower the price as the seller to trigger a price-drop alert.
+8. Try **Forgot password?** on the login page to test account recovery.
+
+## Testing
 
 ```sh
-npm --prefix server test
-npm --prefix server audit --omit=dev
+npm --prefix server test                 # 100 API tests
+npm --prefix client test                 # navigation unit tests
 npm --prefix client run lint
-npm --prefix client test
 npm --prefix client run build
+npm --prefix server audit --omit=dev
 ```
 
-See [docs/TESTING_PLAN.md](./docs/TESTING_PLAN.md) for manual account setup and workflows.
+See [docs/TESTING_PLAN.md](./docs/TESTING_PLAN.md) for manual account and workflow checks.
 
-### Docker
+## Deployment
 
-Docker instructions are `(not applicable)`: no Dockerfile or docker-compose configuration is currently present.
+The frontend and API deploy as two Vercel projects (`client` and `server` roots) that share one MongoDB Atlas database. Production requires real email delivery (SMTP or Resend) and rejects the mock provider. Add `GROQ_API_KEY` to enable the assistant. The [deployment guide](./docs/DEPLOYMENT.md) covers environment variables, cookies, CORS, and domains step by step.
 
-## 9. Usage
+## Requirements
 
-1. Open the [live frontend](https://propertyhub-blush.vercel.app/) or `http://localhost:5173`.
-2. Run `npm --prefix server run seed:demo` for sample listings, then browse `/properties`, filter the listings, switch to **Map**, and open a property to see what is nearby.
-3. Register as a user or seller. Verify the email using the link printed by the server before logging in.
-4. Configure a local administrator using the development-only bootstrap command:
+<details>
+<summary><strong>Functional requirements</strong></summary>
 
-   ```sh
-   npm --prefix server run create-admin
-   ```
+- **FR-1:** Visitors can browse, search, filter, sort, and open public property details.
+- **FR-2:** Users can register, log in, refresh a session, log out, and update a profile.
+- **FR-3:** Registered users can save and remove favorite properties.
+- **FR-4:** Guests and registered users can submit inquiries; guest inquiries require email confirmation.
+- **FR-5:** Applicants can choose Seller during registration and track administrator review.
+- **FR-6:** Approved sellers can create, edit, archive, or change the availability of their listings.
+- **FR-7:** Sellers control whether their phone number appears publicly.
+- **FR-8:** Administrators can approve or reject seller applications and listings.
+- **FR-9:** Administrators can list users and suspend or reactivate accounts.
+- **FR-10:** Sellers can view verified inquiries and update their follow-up status.
+- **FR-11:** Password accounts must verify their email before using protected features; administrators are exempt.
+- **FR-12:** Users can reset a forgotten password through an emailed link.
+- **FR-13:** Each email address and phone number can belong to only one account.
+- **FR-14:** Visitors can ask an AI assistant real estate questions by text or voice.
+- **FR-15:** Signed-in users receive listing recommendations ranked against their preferences and activity.
+- **FR-16:** Users receive in-app (and optional email) alerts for matches, price drops, saved listings, and inquiries.
+- **FR-17:** Visitors can search on a map and see amenities near each property; sellers can pin a listing's exact location.
 
-5. Log in as the admin and approve a seller application. Administrators do not need email verification.
-6. Sign in as the approved seller and create listings or manage availability and inquiries.
-7. To test password recovery, choose **Forgot password?** on the login page, open the emailed (or logged) link, and set a new password.
-8. Click **Ask AI** at the bottom right to chat with the assistant. Use the microphone button to dictate a question.
-9. As a buyer, open **For you**, save your preferences, and review your ranked matches. Turn on alerts, then approve a matching listing as the admin to see the notification appear under the bell.
+</details>
 
-Check the API:
+<details>
+<summary><strong>Non-functional requirements</strong></summary>
 
-```sh
-curl http://localhost:5000/api/v1/health
-curl http://localhost:5000/api/v1/health/ready
-```
+- **NFR-1:** Passwords are hashed with bcrypt.
+- **NFR-2:** Protected endpoints enforce JWT authentication and role authorization.
+- **NFR-3:** Requests are validated with Zod and errors use a consistent structured format.
+- **NFR-4:** Authentication, inquiry, AI, and map lookup routes are rate limited.
+- **NFR-5:** Property search is paginated and filtered on the server.
+- **NFR-6:** The interface is responsive from phones to wide desktops.
+- **NFR-7:** Uploaded image type, signature, count, and size are validated.
+- **NFR-8:** Health and database readiness endpoints support monitoring.
+- **NFR-9:** Verification and reset tokens expire, are single-use, and are stored only as hashes.
+- **NFR-10:** Password reset responses do not reveal whether an email is registered.
+- **NFR-11:** Third-party failures (email, AI, maps, notifications) never break core workflows.
+- **NFR-12:** External map data is cached to respect public service limits.
+- **NFR-13:** Durable image storage, a shared rate-limit store, and server-rendered SEO metadata are planned.
 
-Public properties request:
+</details>
 
-```sh
-curl "http://localhost:5000/api/v1/properties?page=1&limit=10"
-```
+## Roadmap
 
-User registration request:
-
-```sh
-curl -X POST http://localhost:5000/api/v1/auth/register \
-  -H "Content-Type: application/json" \
-  -d '{"name":"Example User","email":"user@example.test","phone":"+92 300 0000000","password":"example-password"}'
-```
-
-Password reset requests:
-
-```sh
-curl -X POST http://localhost:5000/api/v1/auth/password/forgot \
-  -H "Content-Type: application/json" \
-  -d '{"email":"user@example.test"}'
-
-curl -X POST http://localhost:5000/api/v1/auth/password/reset \
-  -H "Content-Type: application/json" \
-  -d '{"token":"<token from the emailed link>","password":"new-example-password"}'
-```
-
-## 10. Roadmap
-
-- [x] Public property search and detail pages
-- [x] User registration, login, refresh sessions, logout, and profile updates
-- [x] Favorites and verified inquiry workflows
-- [x] Account email verification, password reset, and unique email/phone registration
+- [x] Public search, property pages, favorites, and verified inquiries
+- [x] Seller applications, listing management, and administrator moderation
+- [x] Email verification, password reset, and unique email and phone
 - [x] AI property assistant with voice dictation
-- [x] Personalised property matching and in-app/email notifications
-- [x] Map search, seller location pins, and nearby places
-- [ ] Real-time notifications over WebSockets instead of polling
-- [ ] Booking and viewing appointments
-- [x] Seller applications and administrator approvals
-- [x] Seller listing management and property moderation
-- [x] Vercel-ready SPA rewrites and basic crawler files
-- [ ] Durable property-image storage for Vercel deployments
-- [ ] Shared serverless rate-limit storage
-- [ ] Server-rendered or prerendered listing metadata
-- [ ] Dynamic public sitemap entries for every approved listing
-- [ ] Canonical custom domain configuration
-- [ ] Automated frontend end-to-end tests
-- [ ] CI workflow for lint, tests, build, and dependency audit
-- [ ] Docker development configuration
+- [x] Personalised matching with in-app and email notifications
+- [x] Map search, seller location pins, and nearby amenities
+- [x] Redesigned home, search, and property pages
+- [ ] Viewing appointments and booking
+- [ ] Real-time notifications over WebSockets
+- [ ] Durable image storage for Vercel deployments
+- [ ] Shared serverless rate-limit store
+- [ ] Prerendered listing metadata and a dynamic sitemap
+- [ ] End-to-end browser tests and a CI pipeline
+- [ ] Docker development setup
 
-## 11. Contributing
+## Contributing
 
-1. Fork the repository.
-2. Create a branch:
+1. Fork the repository and create a branch: `git checkout -b feature/short-description`.
+2. Keep changes focused and use Conventional Commit prefixes (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
+3. Run the tests, lint, and build before pushing.
+4. Open a pull request explaining what changed and why.
 
-   ```sh
-   git checkout -b feature/short-description
-   ```
+See [CONTRIBUTING.md](./CONTRIBUTING.md) for details.
 
-3. Keep changes focused and follow Conventional Commit prefixes: `feat:`, `fix:`, `docs:`, `refactor:`, `test:`, or `chore:`.
-4. Run the relevant frontend lint/build and backend test commands before pushing.
-5. Push the branch and open a Pull Request explaining what changed and why.
+## License
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for repository workflow details.
+PropertyHub is released under the [MIT License](./LICENSE). Sample listing photos are from [Unsplash](https://unsplash.com/license). Map data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
 
-## 12. License
+## Author
 
-PropertyHub is licensed under the [MIT License](./LICENSE).
+**Iffat Sattar** · [GitHub](https://github.com/IFFAT12375) · [LinkedIn](https://www.linkedin.com/in/iffat-sattar-134b62182/)
 
-## 13. Author & Acknowledgements
-
-- **Author:** [IFFAT12375](https://github.com/IFFAT12375)
-- **LinkedIn:** [Iffat Sattar](https://www.linkedin.com/in/iffat-sattar-134b62182/)
-
-Built with React, Express, MongoDB, Mongoose, Redux Toolkit, RTK Query, Zod, Nodemailer, and Vite.
+If PropertyHub is useful to you, consider giving the repository a star.

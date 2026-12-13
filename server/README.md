@@ -4,7 +4,7 @@ Express and Mongoose API for PropertyHub. Local development uses MongoDB at the 
 
 ## Setup and run
 
-From this directory, run `npm install` and copy `.env.example` to `.env` if the file is missing. Review the local MongoDB URI, trusted CORS origins, and development email settings.
+From this directory, run `npm install` and copy `.env.example` to `.env` if the file is missing. Review the local MongoDB URI, trusted CORS origins, and email provider settings.
 
 ```sh
 npm run dev
@@ -16,7 +16,7 @@ For local development, the API connects to MongoDB before listening. If the data
 
 ## Configuration and checks
 
-Environment variable names and local defaults are listed in `.env.example`. `CORS_ORIGINS` must include the exact frontend origin. `EMAIL_PROVIDER=console` writes guest inquiry verification links to the server log; it does not send email.
+Environment variable names and local defaults are listed in `.env.example`. `APP_ENV` distinguishes Local, Vercel Preview, and Production; Vercel's `VERCEL_ENV` must match it. `CORS_ORIGINS` must include the exact frontend origin. `EMAIL_PROVIDER=mock` writes verification links to server logs; it does not send email. For real delivery, configure `EMAIL_PROVIDER=resend`, a verified `EMAIL_FROM`, and the server-only `RESEND_API_KEY`; SMTP is also supported. Production rejects mock email. Never put API keys or secrets in client variables.
 
 - `GET /api/health` and `GET /api/v1/health`: process health.
 - `GET /api/v1/health/ready`: database readiness.

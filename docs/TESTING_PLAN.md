@@ -22,13 +22,17 @@ npm --prefix server install
 npm --prefix client install
 ```
 
-Review the environment files before starting. The server example uses a local MongoDB URI, allows the default Vite origin, and uses console-only email verification. The client example points to the local API. Local development does not require production credentials or SMTP credentials.
+Review the environment files before starting. The server example uses a local MongoDB URI, allows the default Vite origin, and uses mock email delivery. The client example points to the local API. For real email testing, set `EMAIL_PROVIDER=resend`, a sender address on a verified Resend domain, and `RESEND_API_KEY` in `server/.env`.
 
 Configure these server variable names as needed:
 
-`NODE_ENV`, `PORT`, `MONGO_URI`, `CORS_ORIGINS`, `LOG_LEVEL`, `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `JSON_BODY_LIMIT`, `JWT_ACCESS_SECRET`, `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL_DAYS`, `AUTH_RATE_LIMIT_MAX`, `INQUIRY_RATE_LIMIT_MAX`, `PUBLIC_API_URL`, `PUBLIC_WEB_URL`, `INQUIRY_VERIFICATION_TTL_MINUTES`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, `UPLOAD_DIR`.
+`NODE_ENV`, `APP_ENV`, `PORT`, `MONGO_URI`, `CORS_ORIGINS`, `LOG_LEVEL`, `RATE_LIMIT_WINDOW_MS`, `RATE_LIMIT_MAX`, `JSON_BODY_LIMIT`, `JWT_ACCESS_SECRET`, `ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL_DAYS`, `AUTH_RATE_LIMIT_MAX`, `INQUIRY_RATE_LIMIT_MAX`, `PUBLIC_API_URL`, `PUBLIC_WEB_URL`, `INQUIRY_VERIFICATION_TTL_MINUTES`, `EMAIL_VERIFICATION_TTL_MINUTES`, `EMAIL_PROVIDER`, `EMAIL_FROM`, `RESEND_API_KEY`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD`, and `UPLOAD_DIR`.
 
 The client variable is `VITE_API_BASE_URL`. The admin bootstrap additionally reads `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and `ADMIN_PASSWORD`.
+
+Use `APP_ENV=local` for this workflow. With `EMAIL_PROVIDER=mock`, verification links are printed to the server console. With Resend, links are delivered to the registered address.
+
+For Vercel Preview, use Preview-scoped values and `APP_ENV=preview`; choose `EMAIL_PROVIDER=mock` for log-only testing or configure a separate Resend key and verified sender for real delivery. Production requires `APP_ENV=production` and `EMAIL_PROVIDER=resend` or `smtp` with its own credentials. Vercel sets `VERCEL_ENV`; the app rejects a mismatch with `APP_ENV`.
 
 For the default local setup, use the example's `http://localhost:5173` frontend origin. CORS matching is exact: `http://127.0.0.1:5173` and other ports are different origins. If Vite runs on another host or port, add that exact origin to local `CORS_ORIGINS`.
 
@@ -92,9 +96,10 @@ The first two report process health. The readiness endpoint returns HTTP 200 whe
 
 - [ ] Load the home page and confirm public properties load from the API.
 - [ ] Search and filter listings; open a property detail page.
-- [ ] Register and log in as an ordinary user; reload and confirm the session is restored.
+- [ ] Register as an ordinary user. During local registration, copy the account verification URL from the server console, open `/verify-email?token=...`, verify the address, and then log in. Confirm protected API access is denied before verification while public properties remain browseable.
+- [ ] Reload after login and confirm the session is restored.
 - [ ] Save and remove a favorite; check the favorites page.
-- [ ] Submit a guest inquiry. With console email enabled, confirm the frontend says email was not sent, inspect the server log for the verification URL, and open it in the browser.
+- [ ] Submit a guest inquiry. With mock email enabled, inspect the server log for the verification URL and open it in the browser.
 - [ ] Submit an inquiry while signed in; check `/inquiries` for the user's inquiry history.
 - [ ] Register with the Seller account type; verify the application is pending before admin review.
 - [ ] As admin, review seller applications and approve one seller. Reject another with a reason.
@@ -111,8 +116,8 @@ To test invalid files, use a disposable local account and expect validation erro
 
 ## Known limitations
 
-- No seed script, demo accounts, or production-ready SMTP test configuration is provided.
-- `EMAIL_PROVIDER=console` does not send email; verification links must be copied from server logs. The default link points to the local frontend origin.
+- No seed script, demo accounts, or production email provider credentials are included.
+- `EMAIL_PROVIDER=mock` does not send email; verification links must be copied from server logs. The default link points to the local frontend origin. Resend uses the server-only `RESEND_API_KEY`.
 - Admin creation is a private development-only bootstrap command, not a public API. The application does not provide production administrator provisioning.
 - The application has no general user-deletion endpoint. Property archive is a soft-delete; it does not reset or erase test data.
 - Local image files and the default process-local rate limiter are not production-persistent/shared services. See the [deployment guide](./DEPLOYMENT.md) before deploying user uploads or relying on abuse limits.

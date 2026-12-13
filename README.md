@@ -26,6 +26,7 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 - Browse approved, available properties for sale or rent across predefined Lahore areas.
 - Filter listings by area, category, type, purpose, price, and pagination.
 - Register and log in with a short-lived access token and HttpOnly refresh-token cookie.
+- Verify email before accessing protected account features; public property browsing remains open.
 - Save and remove favorite properties for authenticated accounts.
 - Choose a user or seller signup path; seller applications are reviewed before listing tools are granted.
 - Create, edit, archive, and update the availability of seller-owned listings.
@@ -42,7 +43,7 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 | Backend | Node.js, Express 5 |
 | Database | MongoDB, Mongoose 9 |
 | Authentication | bcryptjs, JSON Web Tokens, HttpOnly refresh cookie |
-| Email | Nodemailer with console or SMTP delivery |
+| Email and verification | Resend, local/preview mock email, optional SMTP |
 | Validation and Security | Zod, Helmet, CORS allowlist, express-rate-limit |
 | DevOps/Hosting | Vercel for separate frontend and backend projects |
 | Testing/Tooling | Node.js test runner, Supertest, ESLint |
@@ -61,6 +62,7 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 - **FR-8:** Administrators can approve or reject seller applications and property listings.
 - **FR-9:** Administrators can list users and suspend or reactivate accounts.
 - **FR-10:** Sellers can view and update the follow-up status of verified inquiries.
+- **FR-11:** New password accounts must verify email before accessing protected account features; public browsing remains available.
 
 ### Non-Functional Requirements
 
@@ -76,6 +78,7 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 - **NFR-10:** Automated browser end-to-end coverage is `(planned)`.
 - **NFR-11:** Durable object storage and a shared serverless rate-limit store are `(planned)`.
 - **NFR-12:** Dynamic listing metadata and server-rendered SEO content are `(planned)`.
+- **NFR-13:** Email verification links expire, are single-use, and are stored as token hashes.
 
 ## 7. Architecture / Project Structure
 
@@ -109,7 +112,7 @@ The React client communicates with the Express API through RTK Query. MongoDB st
 flowchart LR
   Browser["React browser app"] -->|HTTP + JWT cookie| API["Express API"]
   API --> MongoDB[(MongoDB)]
-  API --> SMTP["SMTP or console email"]
+  API --> Email["Resend, SMTP, or mock email"]
   API --> Uploads["Local uploads or future object storage"]
 ```
 
@@ -135,8 +138,8 @@ npm --prefix client install
 Copy both example files before starting:
 
 ```sh
-cp server/.env.example server/.env
-cp client/.env.example client/.env
+test -e server/.env || cp server/.env.example server/.env
+test -e client/.env || cp client/.env.example client/.env
 ```
 
 Frontend environment variables:
@@ -150,6 +153,7 @@ Server environment variables:
 | Variable | Purpose |
 |---|---|
 | `NODE_ENV` | Runtime mode: development, test, or production |
+| `APP_ENV` | Deployment context: `local`, `preview`, or `production`; must match Vercel's `VERCEL_ENV` |
 | `PORT` | Local HTTP port |
 | `MONGO_URI` | MongoDB connection URI |
 | `CORS_ORIGINS` | Comma-separated exact browser origins |
@@ -165,14 +169,18 @@ Server environment variables:
 | `PUBLIC_API_URL` | Public API origin used to build image URLs |
 | `PUBLIC_WEB_URL` | Public frontend origin |
 | `INQUIRY_VERIFICATION_TTL_MINUTES` | Guest inquiry verification lifetime |
-| `EMAIL_PROVIDER` | `console` for local links or `smtp` for delivery |
-| `EMAIL_FROM` | From name and address |
+| `EMAIL_VERIFICATION_TTL_MINUTES` | Account email verification link lifetime |
+| `EMAIL_PROVIDER` | `mock` for local/preview or `resend`/`smtp` for delivery |
+| `EMAIL_FROM` | Verified sender name and address for Resend or SMTP |
+| `RESEND_API_KEY` | Server-only Resend API key when `EMAIL_PROVIDER=resend` |
 | `SMTP_HOST` | SMTP server host |
 | `SMTP_PORT` | SMTP server port |
 | `SMTP_SECURE` | Use implicit TLS |
 | `SMTP_USER` | SMTP username |
 | `SMTP_PASSWORD` | SMTP password |
 | `UPLOAD_DIR` | Published local upload directory |
+
+For local development, the example uses `EMAIL_PROVIDER=mock`, which prints account and inquiry verification links to the API log instead of sending email. To test real delivery, set `EMAIL_PROVIDER=resend`, use a verified sender in `EMAIL_FROM`, and provide the server-only `RESEND_API_KEY`. Production requires Resend or SMTP; mock email is rejected. Configure separate credentials for Local, Preview, and Production in their respective environment settings.
 
 The optional admin bootstrap also reads `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and `ADMIN_PASSWORD`. It is blocked in test and production modes.
 
@@ -219,15 +227,15 @@ Docker instructions are `(not applicable)`: no Dockerfile or docker-compose conf
 
 1. Open the [live frontend](https://propertyhub-blush.vercel.app/) or `http://localhost:5173`.
 2. Browse `/properties`, filter the available listings, and open a property detail page.
-3. Register as a user to browse and save properties, or select seller during registration to submit an owner or agent application for review.
+3. Register as a user or seller. Verify the email using the link printed by the server before logging in.
 4. Configure a local administrator using the development-only bootstrap command:
 
    ```sh
    npm --prefix server run create-admin
    ```
 
-5. Sign in as the administrator and approve the seller application before the applicant can access listing tools.
-6. Sign in as the approved seller, create a listing, and manage availability or inquiries.
+5. Log in as the admin and approve a seller application.
+6. Sign in as the approved seller and create listings or manage availability and inquiries.
 
 Check the API:
 

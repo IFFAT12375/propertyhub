@@ -27,6 +27,8 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 - Filter listings by area, category, type, purpose, price, and pagination.
 - Register and log in with a short-lived access token and HttpOnly refresh-token cookie.
 - Verify email before accessing protected account features; public property browsing remains open.
+- Reset a forgotten password through a single-use emailed link that signs the account out of every device.
+- Reject duplicate registrations: each email address and phone number can belong to only one account.
 - Save and remove favorite properties for authenticated accounts.
 - Choose a user or seller signup path; seller applications are reviewed before listing tools are granted.
 - Create, edit, archive, and update the availability of seller-owned listings.
@@ -34,6 +36,44 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 - Moderate seller applications and property listings through administrator-only workflows.
 - Suspend or reactivate seller accounts and review listing/users as an administrator.
 - Submit guest or authenticated inquiries, verify guest email links, and manage seller follow-up statuses.
+
+### Account Security and Recovery
+
+**Email verification**
+
+1. After registration, PropertyHub emails a verification link to the new account.
+2. Until the link is opened, login and protected routes respond with `403 EMAIL_NOT_VERIFIED`. Public browsing still works.
+3. If an unverified user logs in with the correct password, a fresh link is sent automatically, at most once per minute, and the login page tells them to check their inbox. A **Resend verification email** button is also available.
+4. Opening the link and confirming on `/verify-email` verifies the account and redirects to login with the email prefilled.
+5. Administrator accounts are exempt. Accounts created before verification was introduced are treated as verified.
+
+**Forgot password**
+
+1. The login page links to `/forgot-password`, where the user enters their account email.
+2. The API always returns the same message, *"If an account exists for that email, a password reset link has been sent."*, so the form cannot be used to discover registered emails. Suspended accounts receive no link, and a new link can be requested at most once per minute.
+3. The emailed link opens `/reset-password?token=…`. It expires after `PASSWORD_RESET_TTL_MINUTES` (default 30) and works only once.
+4. After the user chooses a new password (8–72 characters, entered twice), every existing session is revoked, an unverified email becomes verified, and the user is redirected to login.
+
+**Unique email and phone**
+
+- Registration is rejected with `409 EMAIL_ALREADY_REGISTERED` or `409 PHONE_ALREADY_REGISTERED` when either value already belongs to an account. Profile phone changes are checked the same way.
+- Phone numbers are stored without spaces, dashes, dots, or brackets, so `+92 300-000 0000` and `+923000000000` count as the same number. Phone stays optional for buyers.
+- MongoDB unique indexes on `email` and on non-empty `phone` values back up the checks if two registrations arrive at the same moment.
+
+**Authentication endpoints** (base path `/api/v1/auth`, all rate limited)
+
+| Method | Path | Purpose |
+|---|---|---|
+| `POST` | `/register` | Create an account and send a verification email |
+| `POST` | `/login` | Start a session; sends a new verification link to unverified accounts |
+| `POST` | `/email/verify` | Verify an account with `{ token }` |
+| `POST` | `/email/resend` | Request a new verification link with `{ email }` |
+| `POST` | `/password/forgot` | Request a password reset link with `{ email }` |
+| `POST` | `/password/reset` | Set a new password with `{ token, password }` |
+| `POST` | `/refresh` | Rotate the refresh token and issue a new access token |
+| `POST` | `/logout` | Revoke the current session |
+
+All verification and reset tokens are 256-bit random values. Only their SHA-256 hashes are stored, and expired records are removed automatically by MongoDB TTL indexes.
 
 ## 5. Tech Stack
 
@@ -62,7 +102,9 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 - **FR-8:** Administrators can approve or reject seller applications and property listings.
 - **FR-9:** Administrators can list users and suspend or reactivate accounts.
 - **FR-10:** Sellers can view and update the follow-up status of verified inquiries.
-- **FR-11:** New password accounts must verify email before accessing protected account features; public browsing remains available.
+- **FR-11:** New password accounts must verify email before accessing protected account features; public browsing remains available. Administrators are exempt.
+- **FR-12:** Users who forget their password can request an emailed reset link and choose a new password.
+- **FR-13:** Each email address and phone number can be registered to only one account.
 
 ### Non-Functional Requirements
 
@@ -79,6 +121,8 @@ PropertyHub is a Lahore-focused real estate marketplace for discovering, listing
 - **NFR-11:** Durable object storage and a shared serverless rate-limit store are `(planned)`.
 - **NFR-12:** Dynamic listing metadata and server-rendered SEO content are `(planned)`.
 - **NFR-13:** Email verification links expire, are single-use, and are stored as token hashes.
+- **NFR-14:** Password reset links expire, are single-use, are stored as token hashes, and revoke all sessions when used.
+- **NFR-15:** Password reset requests return the same response for registered and unknown emails to prevent account enumeration.
 
 ## 7. Architecture / Project Structure
 
@@ -170,6 +214,7 @@ Server environment variables:
 | `PUBLIC_WEB_URL` | Public frontend origin |
 | `INQUIRY_VERIFICATION_TTL_MINUTES` | Guest inquiry verification lifetime |
 | `EMAIL_VERIFICATION_TTL_MINUTES` | Account email verification link lifetime |
+| `PASSWORD_RESET_TTL_MINUTES` | Password reset link lifetime (default 30) |
 | `EMAIL_PROVIDER` | `mock` for local/preview or `resend`/`smtp` for delivery |
 | `EMAIL_FROM` | Verified sender name and address for Resend or SMTP |
 | `RESEND_API_KEY` | Server-only Resend API key when `EMAIL_PROVIDER=resend` |
@@ -180,7 +225,12 @@ Server environment variables:
 | `SMTP_PASSWORD` | SMTP password |
 | `UPLOAD_DIR` | Published local upload directory |
 
-For local development, the example uses `EMAIL_PROVIDER=mock`, which prints account and inquiry verification links to the API log instead of sending email. To test real delivery, set `EMAIL_PROVIDER=resend`, use a verified sender in `EMAIL_FROM`, and provide the server-only `RESEND_API_KEY`. Production requires Resend or SMTP; mock email is rejected. Configure separate credentials for Local, Preview, and Production in their respective environment settings.
+For local development, the example uses `EMAIL_PROVIDER=mock`, which prints account verification, password reset, and inquiry verification links to the API log instead of sending email. To send real email, use either:
+
+- **Gmail SMTP** (no domain required): `EMAIL_PROVIDER=smtp`, `SMTP_HOST=smtp.gmail.com`, `SMTP_PORT=587`, `SMTP_SECURE=false`, `SMTP_USER` set to your Gmail address, `SMTP_PASSWORD` set to a Google [app password](https://myaccount.google.com/apppasswords), and `EMAIL_FROM` using the same Gmail address.
+- **Resend** (requires a domain you own, verified in Resend): `EMAIL_PROVIDER=resend`, `EMAIL_FROM` on that domain, and the server-only `RESEND_API_KEY`.
+
+Verification and reset links are built from `PUBLIC_WEB_URL`, so it must be the frontend origin users open. Production requires Resend or SMTP; mock email is rejected. Configure separate credentials for Local, Preview, and Production in their respective environment settings.
 
 The optional admin bootstrap also reads `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PHONE`, and `ADMIN_PASSWORD`. It is blocked in test and production modes.
 
@@ -234,8 +284,9 @@ Docker instructions are `(not applicable)`: no Dockerfile or docker-compose conf
    npm --prefix server run create-admin
    ```
 
-5. Log in as the admin and approve a seller application.
+5. Log in as the admin and approve a seller application. Administrators do not need email verification.
 6. Sign in as the approved seller and create listings or manage availability and inquiries.
+7. To test password recovery, choose **Forgot password?** on the login page, open the emailed (or logged) link, and set a new password.
 
 Check the API:
 
@@ -258,11 +309,24 @@ curl -X POST http://localhost:5000/api/v1/auth/register \
   -d '{"name":"Example User","email":"user@example.test","phone":"+92 300 0000000","password":"example-password"}'
 ```
 
+Password reset requests:
+
+```sh
+curl -X POST http://localhost:5000/api/v1/auth/password/forgot \
+  -H "Content-Type: application/json" \
+  -d '{"email":"user@example.test"}'
+
+curl -X POST http://localhost:5000/api/v1/auth/password/reset \
+  -H "Content-Type: application/json" \
+  -d '{"token":"<token from the emailed link>","password":"new-example-password"}'
+```
+
 ## 10. Roadmap
 
 - [x] Public property search and detail pages
 - [x] User registration, login, refresh sessions, logout, and profile updates
 - [x] Favorites and verified inquiry workflows
+- [x] Account email verification, password reset, and unique email/phone registration
 - [x] Seller applications and administrator approvals
 - [x] Seller listing management and property moderation
 - [x] Vercel-ready SPA rewrites and basic crawler files

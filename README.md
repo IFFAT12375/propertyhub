@@ -334,6 +334,6 @@ PropertyHub is released under the [MIT License](./LICENSE). Sample listing photo
 
 ## Author
 
-**Iffat Sattar** · [GitHub](https://github.com/IFFAT12375) · [LinkedIn](https://www.linkedin.com/in/iffat-sattar-134b62182/)
+**Iffat Sattar** · [GitHub](https://github.com/IFFAT12375) · [LinkedIn](https://www.linkedin.com/in/iffat-sattar/)
 
 If PropertyHub is useful to you, consider giving the repository a star.
